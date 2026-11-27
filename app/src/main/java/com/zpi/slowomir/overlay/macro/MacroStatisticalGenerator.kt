@@ -70,10 +70,19 @@ class MacroStatisticalGenerator @Inject constructor(
 
         if (frequency.isEmpty()) return emptyList()
 
+        val nextTotals = HashMap<SequenceKey, Int>()
+        for ((key, count) in frequency) {
+            if (key.signatures.size <= MIN_SEQUENCE_LENGTH) continue
+            val prefix = SequenceKey(key.start, key.signatures.dropLast(1))
+            nextTotals[prefix] = (nextTotals[prefix] ?: 0) + count
+        }
+
         val hasNonTrivial = frequency.keys.any { it.signatures.toSet().size > 1 }
         val ranked = frequency.entries
             .filter { (key, count) ->
-                count >= MIN_FREQUENCY && (!hasNonTrivial || key.signatures.toSet().size > 1)
+                count >= MIN_FREQUENCY &&
+                        (!hasNonTrivial || key.signatures.toSet().size > 1) &&
+                        isBiasedExtension(key, frequency, nextTotals)
             }
             .sortedWith(
                 compareByDescending<Map.Entry<SequenceKey, Int>> { it.value }
@@ -99,10 +108,30 @@ class MacroStatisticalGenerator @Inject constructor(
         }
     }
 
+    private fun isBiasedExtension(
+        key: SequenceKey,
+        frequency: Map<SequenceKey, Int>,
+        nextTotals: Map<SequenceKey, Int>,
+    ): Boolean {
+        for (prefixLen in MIN_SEQUENCE_LENGTH until key.signatures.size) {
+            val prefix = SequenceKey(key.start, key.signatures.subList(0, prefixLen))
+            val extended = SequenceKey(key.start, key.signatures.subList(0, prefixLen + 1))
+            val total = nextTotals[prefix] ?: return false
+            val chosen = frequency[extended] ?: return false
+            if (total == 0 || chosen.toDouble() / total < BIAS_THRESHOLD) return false
+        }
+        return true
+    }
+
     private fun isNearDuplicate(a: SequenceKey, b: SequenceKey): Boolean {
         if (a.start != b.start) return false
         val (short, long) = if (a.signatures.size <= b.signatures.size) a.signatures to b.signatures else b.signatures to a.signatures
-        return (0..long.size - short.size).any { offset -> long.subList(offset, offset + short.size) == short }
+        return (0..long.size - short.size).any { offset ->
+            long.subList(
+                offset,
+                offset + short.size
+            ) == short
+        }
     }
 
     private fun resolveSessionEvents(
@@ -132,9 +161,14 @@ class MacroStatisticalGenerator @Inject constructor(
             trackedPosition = when {
                 event.actionType == ActionType.HOME || command is NavigateHomeCommand -> Position.Home
                 command is OpenAppCommand -> {
-                    val targetPkg = command.arguments["packageName"]?.toString()?.takeIf { it.isNotBlank() }
-                    if (targetPkg != null) toPosition(targetPkg, launcherPackages) else eventPosition
+                    val targetPkg =
+                        command.arguments["packageName"]?.toString()?.takeIf { it.isNotBlank() }
+                    if (targetPkg != null) toPosition(
+                        targetPkg,
+                        launcherPackages
+                    ) else eventPosition
                 }
+
                 else -> eventPosition
             }
         }
@@ -222,7 +256,8 @@ class MacroStatisticalGenerator @Inject constructor(
 
     companion object {
         private const val MIN_SEQUENCE_LENGTH = 2
-        private const val MAX_SEQUENCE_LENGTH = 4
+        private const val MAX_SEQUENCE_LENGTH = 7
+        private const val BIAS_THRESHOLD = 0.7
         private const val MIN_FREQUENCY = 1
         private const val SESSION_TIMEOUT_MS = 60_000L
         private const val DEFAULT_LIMIT = 5
