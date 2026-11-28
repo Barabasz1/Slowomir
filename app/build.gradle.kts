@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         applicationId = "com.zpi.slowomir"
-        minSdk = 33
+        minSdk = 31
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -80,6 +80,7 @@ val mockitoAgent = configurations.create("mockitoAgent") {
 
 dependencies {
     implementation(libs.androidx.compose.material.icons.core)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.onnxruntime.android)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
