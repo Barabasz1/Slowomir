@@ -2,6 +2,7 @@ package com.zpi.slowomir.ui.screens.macros
 
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,18 +31,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import com.zpi.slowomir.R
 import com.zpi.slowomir.overlay.ui.macro.ActionSequenceViewHorizontal
 import com.zpi.slowomir.overlay.ui.macro.IndexBadge
 import com.zpi.slowomir.overlay.ui.macro.MacroEntry
-import com.zpi.slowomir.overlay.ui.macro.MacroSectionHeader
+import com.zpi.slowomir.ui.components.ScreenScaffold
 
 @Composable
 fun MacrosScreen(
@@ -55,49 +60,46 @@ fun MacrosScreen(
     ReportScreenVisibility(onScreenVisibleChange)
 
     var pendingDelete by remember { mutableStateOf<Int?>(null) }
+    val scrollState = rememberScrollState()
 
-    Column(
+    ScreenScaffold(
+        title = stringResource(R.string.macros_title),
+        scrollState = scrollState,
         modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = "Makra",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = "Najpierw Twoje nagrania (usuń: kosz lub „usuń makro N”), potem makra wyliczone z Twoich zwyczajów (zachowaj: przycisk lub „zachowaj N”).",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        if (macros.isEmpty() && generatedMacros.isEmpty()) {
-            EmptyState(modifier = Modifier.weight(1f))
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (macros.isNotEmpty()) item { MacroSectionHeader("Zapisane") }
-                itemsIndexed(macros) { index, entry ->
-                    MacroRow(
-                        position = index + 1,
-                        entry = entry,
-                        isGenerated = false,
-                        onAction = { pendingDelete = index + 1 }
-                    )
-                }
-                if (generatedMacros.isNotEmpty()) item { MacroSectionHeader("Proponowane") }
-                itemsIndexed(generatedMacros) { index, entry ->
-                    val position = macros.size + index + 1
-                    MacroRow(
-                        position = position,
-                        entry = entry,
-                        isGenerated = true,
-                        onAction = { onKeepMacro(position) }
-                    )
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (macros.isEmpty() && generatedMacros.isEmpty()) {
+                EmptyState(modifier = Modifier.weight(1f))
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (macros.isNotEmpty()) item { SectionTitle("Zapisane") }
+                    itemsIndexed(macros) { index, entry ->
+                        MacroRow(
+                            position = index + 1,
+                            entry = entry,
+                            isGenerated = false,
+                            onAction = { pendingDelete = index + 1 }
+                        )
+                    }
+                    if (generatedMacros.isNotEmpty()) item { SectionTitle("Proponowane") }
+                    itemsIndexed(generatedMacros) { index, entry ->
+                        val position = macros.size + index + 1
+                        MacroRow(
+                            position = position,
+                            entry = entry,
+                            isGenerated = true,
+                            onAction = { onKeepMacro(position) }
+                        )
+                    }
                 }
             }
         }
@@ -165,6 +167,19 @@ private fun MacroRow(
             }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = Color.White,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .semantics { heading() }
+    )
 }
 
 @Composable

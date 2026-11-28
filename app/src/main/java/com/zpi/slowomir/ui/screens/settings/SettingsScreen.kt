@@ -156,38 +156,48 @@ fun SettingsScreen(
                 }
             }
 
-            SectionTitle(stringResource(R.string.settings_section_touch))
+            SectionTitle(stringResource(R.string.settings_section_gestures))
 
-            SettingsCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = invertedControls,
-                            role = Role.Switch,
-                            onValueChange = onInvertedControlsChange
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                SettingsCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = invertedControls,
+                                role = Role.Switch,
+                                onValueChange = onInvertedControlsChange
+                            )
+                            .clearAndSetSemantics {
+                                contentDescription = invertedDescription
+                                stateDescription = if (invertedControls) stateOn else stateOff
+                                role = Role.Switch
+                                onClick(label = null) { onInvertedControlsChange(!invertedControls); true }
+                            }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconTile(Icons.Filled.Build)
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            modifier = Modifier.weight(1f),
+                            text = stringResource(R.string.settings_inverted_controls),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
-                        .clearAndSetSemantics {
-                            contentDescription = invertedDescription
-                            stateDescription = if (invertedControls) stateOn else stateOff
-                            role = Role.Switch
-                            onClick(label = null) { onInvertedControlsChange(!invertedControls); true }
-                        }
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconTile(Icons.Filled.Build)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        modifier = Modifier.weight(1f),
-                        text = stringResource(R.string.settings_inverted_controls),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
 
-                    Switch(checked = invertedControls, onCheckedChange = null)
+                        Switch(checked = invertedControls, onCheckedChange = null)
+                    }
                 }
+                Text(
+                    text = stringResource(R.string.settings_inverted_controls_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
             }
 
             SectionTitle(stringResource(R.string.settings_section_grid))
@@ -250,7 +260,7 @@ private fun SectionTitle(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = Color.White,
         fontWeight = FontWeight.Bold,
         modifier = Modifier
             .padding(top = 8.dp)
