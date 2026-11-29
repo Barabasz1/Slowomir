@@ -32,6 +32,7 @@ import com.zpi.slowomir.overlay.commands.textEdit.KeyboardHideCommand
 import com.zpi.slowomir.overlay.commands.textEdit.KeyboardShowCommand
 import com.zpi.slowomir.overlay.commands.textEdit.KeyboardToggleCommand
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -379,5 +380,68 @@ class CommandResolverTest {
 
         assertEquals(mockCommand, result)
         verify(predictionDismissCommandFactory).create()
+    }
+
+    @Test
+    fun `numeric commands target labels only while labels are visible and the grid is off`() {
+        val labels = mock<com.zpi.slowomir.overlay.executors.LabelsExecutor>()
+        val grid = mock<com.zpi.slowomir.overlay.executors.GridExecutor>()
+        whenever(labelsExecutorProvider.get()).thenReturn(labels)
+        whenever(gridExecutorProvider.get()).thenReturn(grid)
+        val labelTap = mock<SelectLabelCommand>()
+        val labelLongTap = mock<SelectLabelCommand>()
+        val cellSelection = mock<SelectCellCommand>()
+        whenever(selectLabelCommandFactory.create(4, null, false)).thenReturn(labelTap)
+        whenever(selectLabelCommandFactory.create(4, null, true)).thenReturn(labelLongTap)
+        whenever(selectCellCommandFactory.create(4)).thenReturn(cellSelection)
+        val select = VoiceIntent(CommandIdentifier.CELL_SELECT, CommandArgument.Number(4), "pole 4")
+        val press = VoiceIntent(CommandIdentifier.CELL_PRESS, CommandArgument.Number(4), "kliknij 4")
+        val hold = VoiceIntent(CommandIdentifier.CELL_LONG_PRESS, CommandArgument.Number(4), "przytrzymaj 4")
+
+        whenever(labels.isShowing).thenReturn(true)
+        whenever(grid.isEnabled()).thenReturn(false)
+        assertSame(labelTap, resolver.resolve(select))
+        assertSame(labelTap, resolver.resolve(press))
+        assertSame(labelLongTap, resolver.resolve(hold))
+
+        whenever(grid.isEnabled()).thenReturn(true)
+        assertSame(cellSelection, resolver.resolve(select))
+        whenever(grid.isEnabled()).thenReturn(false)
+        whenever(labels.isShowing).thenReturn(false)
+        assertSame(cellSelection, resolver.resolve(select))
+    }
+
+    @Test
+    fun `parser to resolver passes macro positions as zero based indices and preserves record here`() {
+        val parser = com.zpi.slowomir.voice.intent.CommandIntentParser(PolishTextNormalizer())
+        val play = mock<PlayMacroCommand>()
+        val delete = mock<DeleteMacroCommand>()
+        val keep = mock<KeepMacroCommand>()
+        val recordHere = mock<RecordMacroCommand>()
+        val record = mock<RecordMacroCommand>()
+        whenever(playMacroCommandFactory.create(0)).thenReturn(play)
+        whenever(deleteMacroCommandFactory.create(1)).thenReturn(delete)
+        whenever(keepMacroCommandFactory.create(2)).thenReturn(keep)
+        whenever(recordMacroCommandFactory.create(true)).thenReturn(recordHere)
+        whenever(recordMacroCommandFactory.create(false)).thenReturn(record)
+
+        assertSame(play, resolver.resolve(requireNotNull(parser.parse("Odtwórz makro jeden"))))
+        assertSame(delete, resolver.resolve(requireNotNull(parser.parse("Usuń makro dwa"))))
+        assertSame(keep, resolver.resolve(requireNotNull(parser.parse("Zachowaj makro trzy"))))
+        assertSame(recordHere, resolver.resolve(requireNotNull(parser.parse("Nagraj makro tutaj"))))
+        assertSame(record, resolver.resolve(requireNotNull(parser.parse("Nagraj makro"))))
+    }
+
+    @Test
+    fun `swipe force has defaults and clamps model output to the supported range`() {
+        val low = mock<SwipeUpNavCommand>()
+        val high = mock<SwipeUpNavCommand>()
+        whenever(swipeUpNavCommandFactory.create(1)).thenReturn(low)
+        whenever(swipeUpNavCommandFactory.create(5)).thenReturn(high)
+        val intent = VoiceIntent(CommandIdentifier.SWIPE_UP, rawText = "w górę")
+
+        assertSame(high, resolver.resolve(intent))
+        assertSame(low, resolver.resolve(intent.copy(argument = CommandArgument.Number(Int.MIN_VALUE))))
+        assertSame(high, resolver.resolve(intent.copy(argument = CommandArgument.Number(Int.MAX_VALUE))))
     }
 }

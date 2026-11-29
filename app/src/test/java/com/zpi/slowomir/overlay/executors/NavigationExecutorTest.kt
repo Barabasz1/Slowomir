@@ -1,10 +1,14 @@
 package com.zpi.slowomir.overlay.executors
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.util.DisplayMetrics
 import com.zpi.slowomir.utils.ScreenPoint
 import com.zpi.slowomir.utils.SwipeDirection
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -114,74 +118,69 @@ class NavigationExecutorTest {
     }
 
     @Test
-    fun `swipeUp should dispatch gesture`() {
-        val result = executor.swipe(SwipeDirection.UP)
-
-        assertTrue(result)
-        verify(mockTouchExecutor).swipe(
-            any<ScreenPoint>(),
-            eq(SwipeDirection.UP),
-            any(),
-            any(),
-            any()
+    fun `direction sets the gesture start and passes the requested force`() {
+        val starts = mapOf(
+            SwipeDirection.UP to ScreenPoint(540f, 1536f),
+            SwipeDirection.DOWN to ScreenPoint(540f, 384f),
+            SwipeDirection.LEFT to ScreenPoint(864f, 960f),
+            SwipeDirection.RIGHT to ScreenPoint(216f, 960f),
         )
+        for ((direction, start) in starts) {
+            assertTrue(executor.swipe(direction, force = 3))
+            verify(mockTouchExecutor).swipe(eq(start), eq(direction), eq(3), any(), any())
+        }
     }
 
     @Test
-    fun `swipeDown should dispatch gesture`() {
-        val result = executor.swipe(SwipeDirection.DOWN)
+    fun `inverted controls mirror the starting point along the active swipe axis`() {
+        whenever(mockTouchExecutor.invertedControls).thenReturn(true)
+        assertTrue(executor.swipe(SwipeDirection.UP))
+        assertTrue(executor.swipe(SwipeDirection.RIGHT))
 
-        assertTrue(result)
-        verify(mockTouchExecutor).swipe(
-            any<ScreenPoint>(),
-            eq(SwipeDirection.DOWN),
-            any(),
-            any(),
-            any()
-        )
+        val point = argumentCaptor<ScreenPoint>()
+        verify(mockTouchExecutor).swipe(point.capture(), eq(SwipeDirection.UP), eq(5), any(), any())
+        verify(mockTouchExecutor).swipe(point.capture(), eq(SwipeDirection.RIGHT), eq(5), any(), any())
+        val (up, right) = point.allValues
+        assertEquals(540f, up.x, 0.001f)
+        assertEquals(384f, up.y, 0.001f)
+        assertEquals(864f, right.x, 0.001f)
+        assertEquals(960f, right.y, 0.001f)
     }
 
     @Test
-    fun `swipeLeft should dispatch gesture`() {
-        val result = executor.swipe(SwipeDirection.LEFT)
+    fun `zoom maps screen fractions to the correct pinch direction and reports gesture denial`() {
+        val center = ScreenPoint(270f, 1440f)
+        assertTrue(executor.zoomIn(0.25f, 0.75f))
+        verify(mockTouchExecutor).pinchOut(eq(center), any(), any(), any())
 
-        assertTrue(result)
-        verify(mockTouchExecutor).swipe(
-            any<ScreenPoint>(),
-            eq(SwipeDirection.LEFT),
-            any(),
-            any(),
-            any()
-        )
+        whenever(mockTouchExecutor.pinchIn(eq(center), any(), any(), any())).thenReturn(false)
+        assertFalse(executor.zoomOut(0.25f, 0.75f))
+        verify(mockTouchExecutor).pinchIn(eq(center), any(), any(), any())
     }
 
     @Test
-    fun `swipeRight should dispatch gesture`() {
-        val result = executor.swipe(SwipeDirection.RIGHT)
+    fun `app library preserves system action failure instead of reporting success`() {
+        whenever(service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_ACCESSIBILITY_ALL_APPS)).thenReturn(false)
 
-        assertTrue(result)
-        verify(mockTouchExecutor).swipe(
-            any<ScreenPoint>(),
-            eq(SwipeDirection.RIGHT),
-            any(),
-            any(),
-            any()
-        )
+        assertFalse(executor.navigateAppLibrary())
+        verify(service).performGlobalAction(AccessibilityService.GLOBAL_ACTION_ACCESSIBILITY_ALL_APPS)
     }
 
     @Test
-    fun `zoomIn should dispatch gesture`() {
-        val result = executor.zoomIn(0.5f, 0.5f)
+    fun `app launch adds new task flag and reports an Android launch exception`() {
+        val packages = mock<PackageManager>()
+        val intent = mock<Intent>()
+        whenever(service.packageManager).thenReturn(packages)
+        whenever(packages.getLaunchIntentForPackage("com.example.editor")).thenReturn(intent)
+        whenever(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)).thenReturn(intent)
 
-        assertTrue(result)
-        verify(mockTouchExecutor).pinchOut(any<ScreenPoint>(), any(), any(), any())
-    }
-
-    @Test
-    fun `zoomOut should dispatch gesture`() {
-        val result = executor.zoomOut(0.5f, 0.5f)
-
-        assertTrue(result)
-        verify(mockTouchExecutor).pinchIn(any<ScreenPoint>(), any(), any(), any())
+        assertFalse(executor.openApp("com.example.missing"))
+        verify(service, never()).startActivity(any<Intent>())
+        doThrow(SecurityException("cannot launch")).whenever(service).startActivity(intent)
+        assertFalse(executor.openApp("com.example.editor"))
+        inOrder(intent, service) {
+            verify(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            verify(service).startActivity(intent)
+        }
     }
 }
