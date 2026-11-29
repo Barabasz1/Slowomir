@@ -4,8 +4,10 @@ import com.zpi.slowomir.overlay.commands.CommandArgument
 import com.zpi.slowomir.overlay.commands.CommandIdentifier
 import com.zpi.slowomir.voice.intent.CommandIntentParser
 import com.zpi.slowomir.voice.PolishTextNormalizer
+import com.zpi.slowomir.voice.VoiceIntent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CommandIntentParserTest {
@@ -302,9 +304,62 @@ class CommandIntentParserTest {
     }
 
     @Test
-    fun `parse keeps grid commands when no text is given`() {
+    fun `bare grid actions and actions with a number have distinct arguments`() {
+        assertEquals(null, parser.parse("Kliknij")?.argument)
         assertEquals(CommandIdentifier.CELL_PRESS, parser.parse("Kliknij")?.identifier)
+        assertEquals(CommandArgument.Number(5), parser.parse("Kliknij 5")?.argument)
         assertEquals(CommandIdentifier.CELL_PRESS, parser.parse("Kliknij 5")?.identifier)
+        assertEquals(null, parser.parse("kliknij zaznaczone")?.argument)
         assertEquals(CommandIdentifier.CELL_PRESS, parser.parse("kliknij zaznaczone")?.identifier)
+    }
+
+    @Test
+    fun `context disambiguates direction between cursor movement and playback position`() {
+        val cases = listOf(
+            Triple("Do przodu", CommandIdentifier.TEXT_CURSOR_FORWARD, CommandIdentifier.MEDIA_SKIP_FORWARD),
+            Triple("Do tyłu", CommandIdentifier.TEXT_CURSOR_BACKWARD, CommandIdentifier.MEDIA_SKIP_BACKWARD),
+        )
+        for ((phrase, edit, media) in cases) {
+            assertEquals(VoiceIntent(edit, null, phrase), parser.parse(phrase, CommandIntentParser.Context.TEXT_EDIT))
+            assertEquals(VoiceIntent(media, null, phrase), parser.parse(phrase, CommandIntentParser.Context.MEDIA))
+        }
+    }
+
+    @Test
+    fun `media skip converts spoken amounts to seconds and preserves the original phrase`() {
+        val cases = listOf(
+            Triple("Przewiń do przodu o trzy minuty", CommandIdentifier.MEDIA_SKIP_FORWARD, 180),
+            Triple("Cofnij nagranie o pół minuty", CommandIdentifier.MEDIA_SKIP_BACKWARD, 30),
+            Triple("Przewiń naprzód o pół godziny", CommandIdentifier.MEDIA_SKIP_FORWARD, 1800),
+            Triple("Do tyłu o 7", CommandIdentifier.MEDIA_SKIP_BACKWARD, 7),
+        )
+        for ((phrase, id, seconds) in cases) {
+            assertEquals(
+                VoiceIntent(id, CommandArgument.Number(seconds), phrase),
+                parser.parse(phrase, CommandIntentParser.Context.MEDIA),
+            )
+        }
+        assertNull(parser.parse("Do tyłu o 7", CommandIntentParser.Context.TEXT_EDIT))
+        assertNull(parser.parse("Przewiń do przodu o 0 sekund"))
+        assertNull(parser.parse("Przewiń do przodu o 999999999999 sekund"))
+    }
+
+    @Test
+    fun `settings vocabulary, punctuation and adjusted gestures produce the intended arguments`() {
+        val cases = listOf(
+            Triple("Dodaj kolumnę", CommandIdentifier.GRID_ADD_COL, null),
+            Triple("Usuń wiersz", CommandIdentifier.GRID_SUBTRACT_ROW, null),
+            Triple("Następny wyraz", CommandIdentifier.TEXT_CURSOR_NEXT_WORD, null),
+            Triple("Poprzedni wyraz", CommandIdentifier.TEXT_CURSOR_PREVIOUS_WORD, null),
+            Triple("Wstaw znak zapytania", CommandIdentifier.TEXT_PUNCTUATION_QUESTION, null),
+            Triple("W górę trzy", CommandIdentifier.SWIPE_UP, CommandArgument.Number(3)),
+            Triple("Nagraj makro tutaj", CommandIdentifier.MACRO_RECORD, CommandArgument.Text(CommandIntentParser.RECORD_HERE)),
+        )
+        for ((phrase, id, argument) in cases) {
+            assertEquals(VoiceIntent(id, argument, phrase), parser.parse(phrase))
+        }
+        assertNull(parser.parse("w górę 6"))
+        assertNull(parser.parse("   "))
+        assertNull(parser.parse("To jest zwyczajna wypowiedź"))
     }
 }
