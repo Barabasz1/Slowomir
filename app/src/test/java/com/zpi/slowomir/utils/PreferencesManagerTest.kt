@@ -59,7 +59,7 @@ class PreferencesManagerTest {
         val manager = PreferencesManager(context)
         assertEquals(1, manager.gridRows.value)
         assertEquals(20, manager.gridCols.value)
-        assertEquals(GridType.SINGLE, manager.gridType.value)
+        assertEquals(GridType.DASHED, manager.gridType.value)
 
         manager.setGridRows(Int.MAX_VALUE)
         manager.setGridCols(-5)
