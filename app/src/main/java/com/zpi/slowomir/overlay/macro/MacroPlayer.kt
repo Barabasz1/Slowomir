@@ -31,7 +31,7 @@ class MacroPlayer @Inject constructor(
 ) {
     companion object {
         private const val TAG = "MacroPlayer"
-        private const val DEFAULT_COMMAND_INTERVAL: Long = 150L
+        private const val DEFAULT_COMMAND_INTERVAL: Long = 230L
         private const val APP_MIN_WAIT: Long = 1000L
         private const val APP_QUIET: Long = 700L
         private const val APP_MAX_WAIT: Long = 5000L
@@ -50,10 +50,6 @@ class MacroPlayer @Inject constructor(
 
     @Volatile
     private var stopMacro: Boolean = false
-
-    @Volatile
-    var isPlaying: Boolean = false
-        private set
 
     fun play(macro: Macro): Boolean {
         val startedAt = SystemClock.elapsedRealtime()

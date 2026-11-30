@@ -28,17 +28,28 @@ class GridView(
         private const val DEFAULT_LABEL_TEXT_SIZE_PX = 32f
     }
 
+    private val dashLength = lineWidthPx * 5f
+
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = Color.argb(lineOpacity, 255, 255, 0)
         strokeWidth = lineWidthPx
     }
 
-    private val dashedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val dashedWhitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.BUTT
         color = Color.argb(lineOpacity, 255, 255, 255)
         strokeWidth = lineWidthPx
-        pathEffect = DashPathEffect(floatArrayOf(lineWidthPx * 6f, lineWidthPx * 4f), 0f)
+        pathEffect = DashPathEffect(floatArrayOf(dashLength, dashLength), 0f)
+    }
+
+    private val dashedBlackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.BUTT
+        color = Color.argb(lineOpacity, 0, 0, 0)
+        strokeWidth = lineWidthPx
+        pathEffect = DashPathEffect(floatArrayOf(dashLength, dashLength), dashLength)
     }
 
     private val contrastOuterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -209,7 +220,11 @@ class GridView(
     private fun drawGridLine(canvas: Canvas, x1: Float, y1: Float, x2: Float, y2: Float) {
         when (gridType) {
             GridType.SINGLE -> canvas.drawLine(x1, y1, x2, y2, linePaint)
-            GridType.DASHED -> canvas.drawLine(x1, y1, x2, y2, dashedPaint)
+            GridType.DASHED -> {
+                canvas.drawLine(x1, y1, x2, y2, dashedWhitePaint)
+                canvas.drawLine(x1, y1, x2, y2, dashedBlackPaint)
+            }
+
             GridType.CONTRAST -> {
                 canvas.drawLine(x1, y1, x2, y2, contrastOuterPaint)
                 canvas.drawLine(x1, y1, x2, y2, contrastInnerPaint)
