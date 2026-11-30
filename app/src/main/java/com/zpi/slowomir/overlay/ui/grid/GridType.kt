@@ -6,7 +6,7 @@ enum class GridType(val id: String) {
     CONTRAST("contrast");
 
     companion object {
-        val DEFAULT = SINGLE
+        val DEFAULT = DASHED
 
         fun fromId(id: String?): GridType = entries.firstOrNull { it.id == id } ?: DEFAULT
     }

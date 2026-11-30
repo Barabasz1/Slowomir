@@ -8,6 +8,7 @@ import com.zpi.slowomir.overlay.log.db.ActionDao
 import com.zpi.slowomir.overlay.log.db.LoggedActionEvent
 import com.zpi.slowomir.overlay.commands.Command
 import com.zpi.slowomir.overlay.commands.CommandFactory
+import com.zpi.slowomir.overlay.commands.navigation.NavigateBackCommand
 import com.zpi.slowomir.overlay.commands.navigation.NavigateHomeCommand
 import com.zpi.slowomir.overlay.commands.navigation.OpenAppCommand
 import com.zpi.slowomir.overlay.log.ActionType
@@ -32,6 +33,7 @@ class MacroStatisticalGenerator @Inject constructor(
 
     private data class ResolvedEvent(
         val positionBefore: Position,
+        val positionAfter: Position,
         val signature: String,
         val command: Command,
     )
@@ -61,6 +63,7 @@ class MacroStatisticalGenerator @Inject constructor(
                 val maxLen = minOf(MAX_SEQUENCE_LENGTH, resolvedSession.size - startIdx)
                 for (len in MIN_SEQUENCE_LENGTH..maxLen) {
                     val slice = resolvedSession.subList(startIdx, startIdx + len)
+                    if (!isCoherentProgression(slice)) continue
                     val key = SequenceKey(start, slice.map { it.signature })
                     frequency[key] = (frequency[key] ?: 0) + 1
                     commands.putIfAbsent(key, slice.map { it.command })
@@ -85,8 +88,9 @@ class MacroStatisticalGenerator @Inject constructor(
                         isBiasedExtension(key, frequency, nextTotals)
             }
             .sortedWith(
-                compareByDescending<Map.Entry<SequenceKey, Int>> { it.value }
-                    .thenByDescending { it.key.signatures.size }
+                compareByDescending<MutableMap.MutableEntry<SequenceKey, Int>> {
+                    it.value
+                }.thenByDescending { it.key.signatures.size }
             )
 
         val chosen = mutableListOf<SequenceKey>()
@@ -106,6 +110,20 @@ class MacroStatisticalGenerator @Inject constructor(
                 serializedCommands = sequence.map { commandFactory.serialize(it) },
             )
         }
+    }
+
+    private fun isCoherentProgression(slice: List<ResolvedEvent>): Boolean {
+        if (slice.isEmpty()) return false
+        val visited = mutableSetOf(slice.first().positionBefore)
+        for (event in slice) {
+            if (event.command is NavigateBackCommand) return false
+            val before = event.positionBefore
+            val after = event.positionAfter
+            visited.add(before)
+            if (after != before && after in visited) return false
+            visited.add(after)
+        }
+        return true
     }
 
     private fun isBiasedExtension(
@@ -150,15 +168,8 @@ class MacroStatisticalGenerator @Inject constructor(
 
             val command = reconstructCommand(event) ?: continue
             val signature = buildSignature(event, command)
-            result.add(
-                ResolvedEvent(
-                    positionBefore = eventPosition,
-                    signature = signature,
-                    command = command,
-                )
-            )
 
-            trackedPosition = when {
+            val nextPosition = when {
                 event.actionType == ActionType.HOME || command is NavigateHomeCommand -> Position.Home
                 command is OpenAppCommand -> {
                     val targetPkg =
@@ -171,6 +182,17 @@ class MacroStatisticalGenerator @Inject constructor(
 
                 else -> eventPosition
             }
+
+            result.add(
+                ResolvedEvent(
+                    positionBefore = eventPosition,
+                    positionAfter = nextPosition,
+                    signature = signature,
+                    command = command,
+                )
+            )
+
+            trackedPosition = nextPosition
         }
 
         return result
