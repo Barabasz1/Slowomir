@@ -80,7 +80,6 @@ fun MacroView(
                             ),
                         verticalArrangement = Arrangement.spacedBy(MacroView.HEADER_TEXT_SPACING)
                     ) {
-                        MacroHeaderIndicator()
                         MacroTitleSection()
                     }
 
@@ -128,35 +127,6 @@ fun MacroView(
 }
 
 @Composable
-private fun MacroHeaderIndicator() {
-    val scale by rememberPulse(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        durationMillis = MacroView.PULSE_ANIMATION_DURATION_MS,
-        label = "macro_pulse",
-    )
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MacroView.HEADER_INDICATOR_GAP),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(MacroView.INDICATOR_DOT_SIZE)
-                .scale(scale)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.secondary),
-        )
-        Text(
-            text = "LIST MAKR",
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.secondary,
-        )
-    }
-}
-
-@Composable
 private fun MacroTitleSection() {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -178,7 +148,7 @@ fun MacroSectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier.padding(vertical = 2.dp),
     )
 }
