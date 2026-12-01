@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zpi.slowomir.overlay.commands.CommandResult
 import com.zpi.slowomir.overlay.commands.touch.TapCommand
+import com.zpi.slowomir.overlay.log.ActionRecorder
 import com.zpi.slowomir.overlay.macro.MacroRepository
 import com.zpi.slowomir.overlay.macro.MacroScreenState
 import com.zpi.slowomir.overlay.macro.MacroSupplier
@@ -54,6 +55,7 @@ class MainViewModel @Inject constructor(
     private val macroRepository: MacroRepository,
     private val macroSupplier: MacroSupplier,
     private val macroScreenState: MacroScreenState,
+    private val actionRecorder: ActionRecorder,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<CommandResult?>(null)
@@ -67,6 +69,8 @@ class MainViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val isOverlayEnabled: StateFlow<Boolean> = preferencesManager.isOverlayEnabled
+    val isActionPredictionEnabled: StateFlow<Boolean> = preferencesManager.isActionPredictionEnabled
+    val isMacroHistoryEnabled: StateFlow<Boolean> = preferencesManager.isMacroHistoryEnabled
     val isOnboardingCompleted: StateFlow<Boolean> = preferencesManager.isOnboardingCompleted
     val showIntroHighlight: StateFlow<Boolean> = preferencesManager.showIntroHighlight
 
@@ -115,6 +119,20 @@ class MainViewModel @Inject constructor(
     fun setGridType(type: GridType) = preferencesManager.setGridType(type)
 
     fun setInvertedControls(inverted: Boolean) = preferencesManager.setInvertedControls(inverted)
+
+    fun setActionPredictionEnabled(enabled: Boolean) =
+        preferencesManager.setActionPredictionEnabled(enabled)
+
+    fun setMacroHistoryEnabled(enabled: Boolean) =
+        preferencesManager.setMacroHistoryEnabled(enabled)
+
+    fun clearActivityHistory() {
+        viewModelScope.launch(Dispatchers.IO) {
+            actionRecorder.clearHistory()
+            macroRepository.reloadGeneratedMacros()
+            macroSupplier.refresh()
+        }
+    }
 
     init {
         viewModelScope.launch(Dispatchers.IO) { macroRepository.reloadRecordedMacros() }

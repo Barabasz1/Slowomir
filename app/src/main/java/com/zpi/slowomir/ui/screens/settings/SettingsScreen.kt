@@ -1,5 +1,6 @@
 package com.zpi.slowomir.ui.screens.settings
 
+import android.widget.Toast
 import com.zpi.slowomir.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.rememberScrollState
@@ -24,9 +25,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
@@ -35,7 +40,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +74,11 @@ import com.zpi.slowomir.utils.Minus
 fun SettingsScreen(
     isOverlayEnabled: Boolean,
     onOverlayEnabledChange: (Boolean) -> Unit,
+    isActionPredictionEnabled: Boolean,
+    onActionPredictionEnabledChange: (Boolean) -> Unit,
+    isMacroHistoryEnabled: Boolean,
+    onMacroHistoryEnabledChange: (Boolean) -> Unit,
+    onClearActivityHistory: () -> Unit,
     gridRows: Int,
     onGridRowsChange: (Int) -> Unit,
     gridCols: Int,
@@ -74,6 +90,9 @@ fun SettingsScreen(
     onManagePermissionsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    var showClearActivityDialog by remember { mutableStateOf(false) }
+    val clearDoneMessage = stringResource(R.string.settings_clear_activity_done)
     val scrollState = rememberScrollState()
     val stateOn = stringResource(R.string.settings_state_on)
     val stateOff = stringResource(R.string.settings_state_off)
@@ -154,6 +173,65 @@ fun SettingsScreen(
 
                     Switch(checked = isOverlayEnabled, onCheckedChange = null)
                 }
+            }
+
+            SectionTitle(stringResource(R.string.settings_section_activity))
+
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_action_prediction),
+                subtitle = stringResource(R.string.settings_action_prediction_subtitle),
+                icon = Icons.Filled.TouchApp,
+                checked = isActionPredictionEnabled,
+                onCheckedChange = onActionPredictionEnabledChange,
+            )
+
+            SwitchSettingItem(
+                title = stringResource(R.string.settings_macro_history),
+                subtitle = stringResource(R.string.settings_macro_history_subtitle),
+                icon = Icons.AutoMirrored.Rounded.List,
+                checked = isMacroHistoryEnabled,
+                onCheckedChange = onMacroHistoryEnabledChange,
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val clearTitle = stringResource(R.string.settings_clear_activity)
+                SettingsCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                role = Role.Button,
+                                onClick = { showClearActivityDialog = true }
+                            )
+                            .clearAndSetSemantics {
+                                contentDescription = clearTitle
+                                role = Role.Button
+                                onClick(label = null) { showClearActivityDialog = true; true }
+                            }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconTile(
+                            icon = Icons.Rounded.Delete,
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            modifier = Modifier.weight(1f),
+                            text = clearTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.settings_clear_activity_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
             }
 
             SectionTitle(stringResource(R.string.settings_section_gestures))
@@ -245,6 +323,33 @@ fun SettingsScreen(
                 }
             }
         }
+
+        if (showClearActivityDialog) {
+            AlertDialog(
+                onDismissRequest = { showClearActivityDialog = false },
+                title = { Text(stringResource(R.string.settings_clear_activity_dialog_title)) },
+                text = { Text(stringResource(R.string.settings_clear_activity_dialog_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showClearActivityDialog = false
+                            onClearActivityHistory()
+                            Toast.makeText(context, clearDoneMessage, Toast.LENGTH_SHORT).show()
+                        }
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_clear_activity_confirm),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearActivityDialog = false }) {
+                        Text(stringResource(R.string.settings_clear_activity_cancel))
+                    }
+                }
+            )
+        }
     }
 }
 
@@ -282,18 +387,75 @@ private fun SettingsCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun IconTile(icon: ImageVector) {
+private fun SwitchSettingItem(
+    title: String,
+    subtitle: String?,
+    icon: ImageVector,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val stateOn = stringResource(R.string.settings_state_on)
+    val stateOff = stringResource(R.string.settings_state_off)
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SettingsCard {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = checked,
+                        role = Role.Switch,
+                        onValueChange = onCheckedChange
+                    )
+                    .clearAndSetSemantics {
+                        contentDescription = title
+                        stateDescription = if (checked) stateOn else stateOff
+                        role = Role.Switch
+                        onClick(label = null) { onCheckedChange(!checked); true }
+                    }
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconTile(icon)
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(checked = checked, onCheckedChange = null)
+            }
+        }
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun IconTile(
+    icon: ImageVector,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+) {
     Box(
         modifier = Modifier
             .size(44.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(containerColor),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer
+            tint = contentColor
         )
     }
 }

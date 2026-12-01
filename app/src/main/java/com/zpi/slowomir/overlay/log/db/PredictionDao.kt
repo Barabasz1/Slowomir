@@ -140,6 +140,9 @@ abstract class PredictionDao {
     @Query("DELETE FROM prediction_observation WHERE package_name = :pkg")
     abstract suspend fun deleteForPackage(pkg: String)
 
+    @Query("DELETE FROM prediction_observation")
+    abstract suspend fun deleteAll()
+
     @Query("SELECT * FROM action_def WHERE id_action_def = :id LIMIT 1")
     abstract suspend fun getActionDef(id: Long): ActionDefEntity?
 

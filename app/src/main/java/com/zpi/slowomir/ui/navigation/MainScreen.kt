@@ -55,6 +55,8 @@ fun MainScreen(
     val mediatorState by mainViewModel.overlayState.collectAsState()
     val resultState by mainViewModel.uiState.collectAsState()
     val isOverlayEnabled by mainViewModel.isOverlayEnabled.collectAsState()
+    val isActionPredictionEnabled by mainViewModel.isActionPredictionEnabled.collectAsState()
+    val isMacroHistoryEnabled by mainViewModel.isMacroHistoryEnabled.collectAsState()
     val gridRows by mainViewModel.gridRows.collectAsState()
     val gridCols by mainViewModel.gridCols.collectAsState()
     val gridType by mainViewModel.gridType.collectAsState()
@@ -181,6 +183,11 @@ fun MainScreen(
             AppTab.SETTINGS -> SettingsScreen(
                 isOverlayEnabled = isOverlayEnabled,
                 onOverlayEnabledChange = { mainViewModel.setOverlayEnabled(it) },
+                isActionPredictionEnabled = isActionPredictionEnabled,
+                onActionPredictionEnabledChange = { mainViewModel.setActionPredictionEnabled(it) },
+                isMacroHistoryEnabled = isMacroHistoryEnabled,
+                onMacroHistoryEnabledChange = { mainViewModel.setMacroHistoryEnabled(it) },
+                onClearActivityHistory = { mainViewModel.clearActivityHistory() },
                 gridRows = gridRows,
                 onGridRowsChange = { mainViewModel.setGridRows(it) },
                 gridCols = gridCols,

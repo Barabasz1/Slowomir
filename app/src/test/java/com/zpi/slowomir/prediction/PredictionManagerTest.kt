@@ -733,6 +733,71 @@ class PredictionManagerTest {
         assertNotNull(reactiveManager.getActiveSuggestion())
     }
 
+    @Test
+    fun `disabling predictionEnabledFlow immediately clears active suggestion and disables predictions until re-enabled`() = runBlocking<Unit> {
+        val enabledFlow = MutableStateFlow(true)
+        val reactiveEnv = object : FakeEnvironment() {
+            override fun isPredictionEnabled(): Boolean = enabledFlow.value
+        }
+        val reactiveManager = PredictionManager(
+            ownPackageName = "com.zpi.slowomir",
+            dao = dao,
+            engine = engine,
+            overlayManager = overlayManager,
+            env = reactiveEnv,
+            predictionEnabledFlow = enabledFlow,
+        )
+
+        val (root, targetDef) = setupScreenWithTarget("Wyświetlacz", RectSpec(0, 400, 1080, 560), idActionDef = 69L)
+        val screenFp = ScreenFingerprint.compute(root, 1080, 2400)
+        seedOrder0Dominant(screenFp, targetDef, hits = 5.0)
+        val initialUpserts = dao.upsertCount.get()
+
+        reactiveEnv.root = root
+        reactiveManager.onScreenSettled()
+        assertNotNull(reactiveManager.getActiveSuggestion())
+
+        enabledFlow.value = false
+        verify(overlayManager, timeout(1000)).clearHighlight()
+        assertNull(reactiveManager.getActiveSuggestion())
+
+        val descriptor = descriptorFor(targetDef)
+        assertNull(reactiveManager.captureScreenSnapshot(descriptor))
+        reactiveManager.onActionRecorded(descriptor, targetDef.actionHash, targetDef.idActionDef, ScreenSnapshot(screenFp))
+        delay(200)
+        assertEquals(initialUpserts, dao.upsertCount.get())
+
+        reactiveManager.onScreenSettled()
+        assertNull(reactiveManager.getActiveSuggestion())
+
+        enabledFlow.value = true
+        reactiveManager.onScreenSettled()
+        assertNotNull(reactiveManager.getActiveSuggestion())
+    }
+
+    @Test
+    fun `onHistoryCleared clears active suggestion and allows fresh predictions after database clear`() = runBlocking<Unit> {
+        val (root, targetDef) = setupScreenWithTarget("Wyświetlacz", RectSpec(0, 400, 1080, 560), idActionDef = 70L)
+        val screenFp = ScreenFingerprint.compute(root, 1080, 2400)
+        seedOrder0Dominant(screenFp, targetDef, hits = 5.0)
+        assertNotNull(dao.getStat("screen:$screenFp", targetDef.idActionDef))
+
+        env.root = root
+        manager.onScreenSettled()
+        assertNotNull(manager.getActiveSuggestion())
+
+        dao.deleteAll()
+        manager.onHistoryCleared()
+        assertNull(manager.getActiveSuggestion())
+        assertNull(dao.getStat("screen:$screenFp", targetDef.idActionDef))
+        verify(overlayManager).clearHighlight()
+
+        // After new data is learned on the same screen, prediction works immediately again
+        seedOrder0Dominant(screenFp, targetDef, hits = 5.0)
+        manager.onScreenSettled()
+        assertNotNull(manager.getActiveSuggestion())
+    }
+
     private suspend fun seedOrder0Dominant(screenFp: String, def: ActionDefEntity, hits: Double = 5.0) {
         dao.putActionDef(def)
         dao.upsert(
@@ -770,6 +835,7 @@ class PredictionManagerTest {
         var height: Int = 2400
         var keyboardTop: Int? = null
         var voiceServiceRunning: Boolean = true
+        var predictionEnabled: Boolean = true
         var textSessionActive: Boolean = false
         var macroPlaying: Boolean = false
 
@@ -784,6 +850,7 @@ class PredictionManagerTest {
         override fun screenHeight(): Int = height
         override fun keyboardTop(): Int? = keyboardTop
         override fun isVoiceServiceRunning(): Boolean = voiceServiceRunning
+        override fun isPredictionEnabled(): Boolean = predictionEnabled
         override fun isTextSessionActive(): Boolean = textSessionActive
         override fun isMacroPlaying(): Boolean = macroPlaying
     }
@@ -824,6 +891,10 @@ class PredictionManagerTest {
 
         override suspend fun deleteForPackage(pkg: String) {
             stats.entries.removeIf { it.value.packageName == pkg }
+        }
+
+        override suspend fun deleteAll() {
+            stats.clear()
         }
 
         override suspend fun getActionDef(id: Long): ActionDefEntity? = defsById[id]

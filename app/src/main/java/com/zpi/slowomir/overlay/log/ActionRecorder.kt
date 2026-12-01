@@ -4,7 +4,9 @@ import android.util.Log
 import com.zpi.slowomir.overlay.log.db.ActionDao
 import com.zpi.slowomir.overlay.log.db.ActionDefEntity
 import com.zpi.slowomir.overlay.log.db.LoggedAction
+import com.zpi.slowomir.overlay.log.db.PredictionDao
 import com.zpi.slowomir.prediction.PredictionManager
+import com.zpi.slowomir.utils.PreferencesManager
 import javax.inject.Provider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +24,9 @@ import javax.inject.Singleton
 @Singleton
 class ActionRecorder @Inject constructor(
     private val actionDao: ActionDao,
+    private val predictionDao: PredictionDao,
     private val predictionManagerProvider: Provider<PredictionManager>,
+    private val preferencesManager: PreferencesManager,
 ) {
     private val worker = Dispatchers.IO.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + worker)
@@ -37,22 +41,27 @@ class ActionRecorder @Inject constructor(
 
     fun record(action: ActionDescriptor, timestamp: Long = System.currentTimeMillis()) {
         if (!ActionLogConfig.isEnabled) return
+        val logForMacros = preferencesManager.isMacroHistoryEnabled.value
+        val logForPrediction = preferencesManager.isActionPredictionEnabled.value
+        if (!logForMacros && !logForPrediction) return
 
-        val screenSnapshot = runCatching { predictionManagerProvider.get().captureScreenSnapshot(action) }.getOrNull()
+        val screenSnapshot = if (logForPrediction) {
+            runCatching { predictionManagerProvider.get().captureScreenSnapshot(action) }.getOrNull()
+        } else {
+            null
+        }
 
         scope.launch {
+            if (isPruneDue()) prune()
+
+            val resolvedDef: ActionDefEntity
             try {
-                val stored = actionDao.logEvent(action.toEntity(), timestamp)
-                if (ActionLogConfig.logRowsToConsole) printRows(stored)
-                try {
-                    predictionManagerProvider.get().onActionRecorded(
-                        action,
-                        stored.def.actionHash,
-                        stored.def.idActionDef,
-                        screenSnapshot
-                    )
-                } catch (e: Exception) {
-                    Log.e(TAG, "Prediction observation failed", e)
+                if (logForMacros) {
+                    val stored = actionDao.logEvent(action.toEntity(), timestamp)
+                    if (ActionLogConfig.logRowsToConsole) printRows(stored)
+                    resolvedDef = stored.def
+                } else {
+                    resolvedDef = actionDao.ensureDef(action.toEntity())
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -61,12 +70,24 @@ class ActionRecorder @Inject constructor(
                 return@launch
             }
 
-            if (isPruneDue()) prune()
+            if (logForPrediction) {
+                try {
+                    predictionManagerProvider.get().onActionRecorded(
+                        action,
+                        resolvedDef.actionHash,
+                        resolvedDef.idActionDef,
+                        screenSnapshot
+                    )
+                } catch (e: Exception) {
+                    Log.e(TAG, "Prediction observation failed", e)
+                }
+            }
         }
     }
 
     suspend fun clearHistory() {
         withContext(worker) {
+            predictionDao.deleteAll()
             actionDao.clearAll()
         }
         runCatching { predictionManagerProvider.get().onHistoryCleared() }

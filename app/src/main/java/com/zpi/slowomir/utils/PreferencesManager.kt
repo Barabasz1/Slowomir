@@ -45,6 +45,16 @@ class PreferencesManager @Inject constructor(
     )
     val invertedControls: StateFlow<Boolean> = _invertedControls.asStateFlow()
 
+    private val _isActionPredictionEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_ACTION_PREDICTION_ENABLED, true)
+    )
+    val isActionPredictionEnabled: StateFlow<Boolean> = _isActionPredictionEnabled.asStateFlow()
+
+    private val _isMacroHistoryEnabled = MutableStateFlow(
+        prefs.getBoolean(KEY_MACRO_HISTORY_ENABLED, true)
+    )
+    val isMacroHistoryEnabled: StateFlow<Boolean> = _isMacroHistoryEnabled.asStateFlow()
+
     fun setGridRows(rows: Int) {
         val value = rows.coerceIn(GRID_MIN, GRID_MAX)
         _gridRows.value = value
@@ -70,6 +80,16 @@ class PreferencesManager @Inject constructor(
     fun setOverlayEnabled(enabled: Boolean) {
         _isOverlayEnabled.value = enabled
         prefs.edit { putBoolean(KEY_OVERLAY_ENABLED, enabled) }
+    }
+
+    fun setActionPredictionEnabled(enabled: Boolean) {
+        _isActionPredictionEnabled.value = enabled
+        prefs.edit { putBoolean(KEY_ACTION_PREDICTION_ENABLED, enabled) }
+    }
+
+    fun setMacroHistoryEnabled(enabled: Boolean) {
+        _isMacroHistoryEnabled.value = enabled
+        prefs.edit { putBoolean(KEY_MACRO_HISTORY_ENABLED, enabled) }
     }
 
     fun setOnboardingCompleted(completed: Boolean) {
@@ -100,5 +120,7 @@ class PreferencesManager @Inject constructor(
         private const val KEY_OVERLAY_ENABLED = "is_overlay_enabled"
         private const val KEY_ONBOARDING_COMPLETED = "is_onboarding_completed"
         private const val KEY_SHOW_INTRO_HIGHLIGHT = "show_intro_highlight"
+        private const val KEY_ACTION_PREDICTION_ENABLED = "is_action_prediction_enabled"
+        private const val KEY_MACRO_HISTORY_ENABLED = "is_macro_history_enabled"
     }
 }

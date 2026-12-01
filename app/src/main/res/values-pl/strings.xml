@@ -70,9 +70,21 @@
     <!-- Settings -->
     <string name="settings_title">Ustawienia</string>
     <string name="settings_section_general">Ogólne</string>
+    <string name="settings_section_activity">Przewidywanie i aktywność</string>
     <string name="settings_section_gestures">Gesty</string>
     <string name="settings_section_grid">Siatka</string>
     <string name="settings_show_overlay">Pokaż nakładkę głosową</string>
+    <string name="settings_action_prediction">Przewidywanie akcji</string>
+    <string name="settings_action_prediction_subtitle">Uczy się z Twoich działań, aby podpowiadać i podświetlać następny krok</string>
+    <string name="settings_macro_history">Historia dla makr statystycznych</string>
+    <string name="settings_macro_history_subtitle">Zapisuje historię akcji, aby proponować powtarzalne sekwencje jako makra</string>
+    <string name="settings_clear_activity">Usuń zapisaną aktywność</string>
+    <string name="settings_clear_activity_subtitle">Czyści dane przewidywań i historię automatycznych makr</string>
+    <string name="settings_clear_activity_dialog_title">Usunąć zapisaną aktywność?</string>
+    <string name="settings_clear_activity_dialog_message">Spowoduje to usunięcie całej zebranej historii aktywności, danych przewidywania akcji oraz wygenerowanych makr statystycznych. Makra zapisane przez Ciebie pozostaną nienaruszone.</string>
+    <string name="settings_clear_activity_confirm">Usuń</string>
+    <string name="settings_clear_activity_cancel">Anuluj</string>
+    <string name="settings_clear_activity_done">Usunięto zapisaną aktywność</string>
     <string name="settings_inverted_controls">Odwrócone sterowanie</string>
     <string name="settings_inverted_controls_subtitle">Odwraca kierunek wykonywanych gestów przesuwania</string>
     <string name="settings_grid_rows">Liczba wierszy</string>

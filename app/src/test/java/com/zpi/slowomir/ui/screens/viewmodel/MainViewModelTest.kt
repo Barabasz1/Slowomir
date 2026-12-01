@@ -44,6 +44,8 @@ class MainViewModelTest {
     private val taps = mock<TapCommand.Factory>()
     private val preferences = mock<PreferencesManager> {
         on { isOverlayEnabled }.thenReturn(MutableStateFlow(false))
+        on { isActionPredictionEnabled }.thenReturn(MutableStateFlow(true))
+        on { isMacroHistoryEnabled }.thenReturn(MutableStateFlow(true))
         on { isOnboardingCompleted }.thenReturn(MutableStateFlow(false))
         on { showIntroHighlight }.thenReturn(MutableStateFlow(false))
         on { gridRows }.thenReturn(MutableStateFlow(3))
@@ -79,6 +81,7 @@ class MainViewModelTest {
             macroRepository = macros,
             macroSupplier = mock(),
             macroScreenState = mock(),
+            actionRecorder = mock(),
         )
     }
 
