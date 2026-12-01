@@ -58,6 +58,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -267,13 +269,18 @@ fun HomeScreen(
 }
 
 
+private val LatoFamily = FontFamily(
+    Font(R.font.lato_light, FontWeight.Light),
+    Font(R.font.lato_black, FontWeight.ExtraBold),
+)
+
 @Composable
 private fun AppTitle() {
     Text(
         text = buildAnnotatedString {
             withStyle(
                 SpanStyle(
-                    fontWeight = FontWeight.Light,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
             ) {
@@ -292,6 +299,7 @@ private fun AppTitle() {
             }
         },
         style = MaterialTheme.typography.headlineLarge.copy(
+            fontFamily = LatoFamily,
             fontSize = 44.sp,
             letterSpacing = 1.sp,
         ),
