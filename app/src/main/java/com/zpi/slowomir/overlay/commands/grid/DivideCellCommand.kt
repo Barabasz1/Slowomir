@@ -22,8 +22,12 @@ class DivideCellCommand @AssistedInject constructor(
         val gridExecutor = gridExecutorProvider.get()
             ?: return CommandResult.Failure("Grid executor is null")
 
-        gridExecutor.divide(divisionPower)
-        return CommandResult.Success()
+        val success = gridExecutor.divide(divisionPower)
+        return if (success) {
+            CommandResult.Success()
+        } else {
+            CommandResult.Failure("Can not divide further")
+        }
     }
 
     override fun canExecute(context: OverlayContext): Boolean {

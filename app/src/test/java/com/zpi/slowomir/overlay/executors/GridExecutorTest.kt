@@ -105,8 +105,8 @@ class GridExecutorTest {
         assertTrue(grid.divide(2))
         assertFalse(grid.isCellSelected())
         grid.selectCell(4)
-        assertTrue(grid.divide(3))
-        assertBounds(7, 190f, 240f, 210f, 260f)
+        assertTrue(grid.divide(2))
+        assertBounds(4, 220f, 230f, 250f, 260f)
         assertBounds(10, 0f, 0f, 0f, 0f)
 
         assertTrue(grid.undivide())
