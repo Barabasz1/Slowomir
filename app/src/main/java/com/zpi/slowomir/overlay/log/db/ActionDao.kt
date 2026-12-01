@@ -19,17 +19,26 @@ abstract class ActionDao {
     @Insert
     abstract suspend fun insertEvent(event: ActionEventEntity): Long
 
-    @Transaction
-    open suspend fun logEvent(def: ActionDefEntity, timestamp: Long): LoggedAction {
+    private suspend fun resolveOrInsertDef(def: ActionDefEntity): Pair<ActionDefEntity, Boolean> {
         val insertedId = insertDef(def)
         val defInserted = insertedId != -1L
         val defId = if (defInserted) insertedId else checkNotNull(findDefId(def.actionHash)) {
             "Action definition ${def.actionHash} should exist"
         }
-        val event = ActionEventEntity(idActionDef = defId, timestamp = timestamp)
+        return def.copy(idActionDef = defId) to defInserted
+    }
+
+    @Transaction
+    open suspend fun ensureDef(def: ActionDefEntity): ActionDefEntity =
+        resolveOrInsertDef(def).first
+
+    @Transaction
+    open suspend fun logEvent(def: ActionDefEntity, timestamp: Long): LoggedAction {
+        val (resolvedDef, defInserted) = resolveOrInsertDef(def)
+        val event = ActionEventEntity(idActionDef = resolvedDef.idActionDef, timestamp = timestamp)
         val eventId = insertEvent(event)
         return LoggedAction(
-            def = def.copy(idActionDef = defId),
+            def = resolvedDef,
             defInserted = defInserted,
             event = event.copy(idActionEvent = eventId),
         )
@@ -65,7 +74,9 @@ abstract class ActionDao {
 
     @Query(
         "DELETE FROM action_def WHERE id_action_def NOT IN " +
-                "(SELECT DISTINCT id_action_def FROM action_event)"
+                "(SELECT DISTINCT id_action_def FROM action_event) " +
+                "AND id_action_def NOT IN " +
+                "(SELECT DISTINCT target_action_def_id FROM prediction_observation)"
     )
     abstract suspend fun deleteUnusedDefs(): Int
 

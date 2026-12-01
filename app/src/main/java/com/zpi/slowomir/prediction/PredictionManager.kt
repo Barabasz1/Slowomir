@@ -18,6 +18,7 @@ import com.zpi.slowomir.overlay.log.db.PredictionDao
 import com.zpi.slowomir.overlay.macro.MacroPlaybackState
 import com.zpi.slowomir.overlay.services.CommandExecutorService
 import com.zpi.slowomir.overlay.ui.prediction.PredictionOverlayManager
+import com.zpi.slowomir.utils.PreferencesManager
 import com.zpi.slowomir.voice.stt.VoiceState
 import com.zpi.slowomir.voice.stt.VoiceStateSource
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,7 +32,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -68,6 +71,7 @@ internal interface PredictionEnvironment {
     fun screenHeight(): Int
     fun keyboardTop(): Int?
     fun isVoiceServiceRunning(): Boolean
+    fun isPredictionEnabled(): Boolean = true
     fun isTextSessionActive(): Boolean
     fun isMacroPlaying(): Boolean
 }
@@ -76,6 +80,7 @@ internal interface PredictionEnvironment {
 class DefaultPredictionEnvironment @Inject constructor(
     private val macroPlaybackState: MacroPlaybackState,
     private val voiceStateSource: VoiceStateSource,
+    private val preferencesManager: PreferencesManager,
 ) : PredictionEnvironment {
 
     override fun activeRoot(): AccessibilityNodeInfo? {
@@ -140,6 +145,8 @@ class DefaultPredictionEnvironment @Inject constructor(
         return state !is VoiceState.Stopped && state !is VoiceState.Failed
     }
 
+    override fun isPredictionEnabled(): Boolean = preferencesManager.isActionPredictionEnabled.value
+
     override fun isTextSessionActive(): Boolean {
         val state = voiceStateSource.state.value
         return state is VoiceState.Dictating ||
@@ -159,6 +166,7 @@ class PredictionManager internal constructor(
     private val overlayManager: PredictionOverlayManager,
     private val env: PredictionEnvironment,
     private val voiceStateFlow: Flow<VoiceState>? = null,
+    private val predictionEnabledFlow: Flow<Boolean>? = null,
 ) {
     @Inject
     constructor(
@@ -168,7 +176,16 @@ class PredictionManager internal constructor(
         overlayManager: PredictionOverlayManager,
         env: DefaultPredictionEnvironment,
         voiceStateSource: VoiceStateSource,
-    ) : this(context.packageName, dao, engine, overlayManager, env, voiceStateSource.state)
+        preferencesManager: PreferencesManager,
+    ) : this(
+        ownPackageName = context.packageName,
+        dao = dao,
+        engine = engine,
+        overlayManager = overlayManager,
+        env = env,
+        voiceStateFlow = voiceStateSource.state,
+        predictionEnabledFlow = preferencesManager.isActionPredictionEnabled,
+    )
 
     private sealed interface OverlayAction {
         data object None : OverlayAction
@@ -207,26 +224,42 @@ class PredictionManager internal constructor(
     private var suggestionTimeoutJob: Job? = null
 
     init {
-        if (voiceStateFlow != null) {
+        if (voiceStateFlow != null || predictionEnabledFlow != null) {
+            val voiceRunningFlow = voiceStateFlow
+                ?.map { it !is VoiceState.Stopped && it !is VoiceState.Failed }
+                ?: flowOf(true)
+            val enabledFlow = predictionEnabledFlow ?: flowOf(true)
+
             scope.launch {
-                var wasRunning: Boolean? = null
-                voiceStateFlow
-                    .map { it !is VoiceState.Stopped && it !is VoiceState.Failed }
+                var wasActive: Boolean? = null
+                combine(voiceRunningFlow, enabledFlow) { voiceRunning, enabled ->
+                    voiceRunning && enabled
+                }
                     .distinctUntilChanged()
-                    .collect { running ->
-                        if (!running) {
-                            onVoiceServiceStopped()
-                        } else if (wasRunning == false) {
-                            scheduleScreenSettled()
+                    .collect { active ->
+                        try {
+                            if (!active) {
+                                onPredictionPaused()
+                            } else if (wasActive == false) {
+                                scheduleScreenSettled()
+                            }
+                            wasActive = active
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error handling prediction active state", e)
                         }
-                        wasRunning = running
                     }
             }
         }
     }
 
     fun captureScreenSnapshot(action: ActionDescriptor): ScreenSnapshot? {
-        if (!env.isVoiceServiceRunning() || env.isMacroPlaying() || action.packageName == ownPackageName) {
+        if (!env.isVoiceServiceRunning() ||
+            !env.isPredictionEnabled() ||
+            env.isMacroPlaying() ||
+            action.packageName == ownPackageName
+        ) {
             return null
         }
         val root = env.findRootForPackage(action.packageName) ?: return null
@@ -256,13 +289,16 @@ class PredictionManager internal constructor(
             action.commandType == DismissCommand::class.java.name ||
             action.packageName == ownPackageName ||
             !env.isVoiceServiceRunning() ||
+            !env.isPredictionEnabled() ||
             env.isMacroPlaying()
         ) {
             return
         }
 
         scope.launch {
-            if (!env.isVoiceServiceRunning() || env.isMacroPlaying()) return@launch
+            if (!env.isVoiceServiceRunning() || !env.isPredictionEnabled() || env.isMacroPlaying()) {
+                return@launch
+            }
 
             val overlayAction: OverlayAction = stateMutex.withLock {
                 val now = System.currentTimeMillis()
@@ -374,7 +410,7 @@ class PredictionManager internal constructor(
 
     fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        if (!env.isVoiceServiceRunning()) return
+        if (!env.isVoiceServiceRunning() || !env.isPredictionEnabled()) return
         val type = event.eventType
         if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
             scheduleScreenSettled()
@@ -466,10 +502,15 @@ class PredictionManager internal constructor(
 
     suspend fun onScreenSettled() {
         val overlayAction: OverlayAction = stateMutex.withLock {
-            if (!env.isVoiceServiceRunning() || env.isTextSessionActive() || env.isMacroPlaying()) {
+            if (!env.isVoiceServiceRunning() ||
+                !env.isPredictionEnabled() ||
+                env.isTextSessionActive() ||
+                env.isMacroPlaying()
+            ) {
                 Log.d(
                     TAG,
-                    "Skipping settle: voiceRunning=${env.isVoiceServiceRunning()}, textSession=${env.isTextSessionActive()}, macroPlaying=${env.isMacroPlaying()}"
+                    "Skipping settle: voiceRunning=${env.isVoiceServiceRunning()}, " +
+                        "enabled=${env.isPredictionEnabled()}, textSession=${env.isTextSessionActive()}, macroPlaying=${env.isMacroPlaying()}"
                 )
                 currentKeys = null
                 lastSettledScreenFp = null
@@ -644,7 +685,11 @@ class PredictionManager internal constructor(
             val suggestion = activeSuggestion ?: return@withLock Pair(null, OverlayAction.None)
             lastDisplayedSuggestion = null
 
-            if (!env.isVoiceServiceRunning() || env.isTextSessionActive() || env.isMacroPlaying()) {
+            if (!env.isVoiceServiceRunning() ||
+                !env.isPredictionEnabled() ||
+                env.isTextSessionActive() ||
+                env.isMacroPlaying()
+            ) {
                 return@withLock Pair(null, clearSuggestionStateLocked())
             }
 
@@ -745,6 +790,12 @@ class PredictionManager internal constructor(
     }
 
     suspend fun onHistoryCleared() {
+        synchronized(debounceLock) {
+            debounceJob?.cancel()
+            debounceJob = null
+            debounceFirstEventTime = 0L
+            settlePending = false
+        }
         val clearAction = stateMutex.withLock {
             buffer.clear()
             sessionPackage = null
@@ -758,7 +809,7 @@ class PredictionManager internal constructor(
         applyOverlayAction(clearAction)
     }
 
-    private suspend fun onVoiceServiceStopped() {
+    private suspend fun onPredictionPaused() {
         synchronized(debounceLock) {
             debounceJob?.cancel()
             debounceJob = null

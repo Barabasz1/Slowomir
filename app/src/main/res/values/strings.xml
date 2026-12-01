@@ -70,9 +70,21 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_general">General</string>
+    <string name="settings_section_activity">Prediction &amp; activity</string>
     <string name="settings_section_gestures">Gestures</string>
     <string name="settings_section_grid">Grid</string>
     <string name="settings_show_overlay">Show voice overlay</string>
+    <string name="settings_action_prediction">Action prediction</string>
+    <string name="settings_action_prediction_subtitle">Learns from your taps to suggest and highlight the next likely action</string>
+    <string name="settings_macro_history">History for automatic macros</string>
+    <string name="settings_macro_history_subtitle">Saves your activity to suggest repetitive action sequences as macros</string>
+    <string name="settings_clear_activity">Delete saved activity</string>
+    <string name="settings_clear_activity_subtitle">Clears prediction data and automatic macro history</string>
+    <string name="settings_clear_activity_dialog_title">Delete saved activity?</string>
+    <string name="settings_clear_activity_dialog_message">This will delete all collected activity history, action prediction data, and automatically generated macros. Your saved macros will remain untouched.</string>
+    <string name="settings_clear_activity_confirm">Delete</string>
+    <string name="settings_clear_activity_cancel">Cancel</string>
+    <string name="settings_clear_activity_done">Saved activity deleted</string>
     <string name="settings_inverted_controls">Inverted controls</string>
     <string name="settings_inverted_controls_subtitle">Reverses the direction of swipe gestures</string>
     <string name="settings_grid_rows">Number of rows</string>
