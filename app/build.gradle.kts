@@ -41,9 +41,14 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystoreFile = file("debug.keystore")
-            if (keystoreFile.exists()) {
-                storeFile = keystoreFile
+            val projectKeystore = file("debug.keystore")
+            val androidHome = System.getenv("ANDROID_USER_HOME")
+                ?: File(System.getProperty("user.home"), ".android").path
+            val defaultDebugKeystore = File(androidHome, "debug.keystore")
+            storeFile = when {
+                projectKeystore.exists() -> projectKeystore
+                defaultDebugKeystore.exists() -> defaultDebugKeystore
+                else -> null
             }
             storePassword = "android"
             keyAlias = "androiddebugkey"

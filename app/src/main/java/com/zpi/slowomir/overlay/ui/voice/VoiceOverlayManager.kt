@@ -117,7 +117,7 @@ class VoiceOverlayManager @Inject constructor(
                 }
                 .distinctUntilChanged()
                 .withMinDisplayTime(MIN_DISPLAY.milliseconds)
-                .hideResultsAfter(RESULT_VISIBLE.milliseconds)
+                .hideResultsAfter(RESULT_VISIBLE.milliseconds, LISTENING_VISIBLE.milliseconds)
         }
         .stateIn(scope, SharingStarted.Eagerly, OverlayState.Idle)
 
@@ -326,6 +326,9 @@ class VoiceOverlayManager @Inject constructor(
         const val MIN_MOVE_DP = 40
         const val GAP_DP = 8
         const val RESULT_VISIBLE = 5_000
+
+        // Matches the service's 30 s listening timeout, plus a little slack
+        const val LISTENING_VISIBLE = 32_000
         const val MIN_DISPLAY = 1_000
     }
 
@@ -350,11 +353,21 @@ internal fun Flow<OverlayState>.withMinDisplayTime(minDisplay: Duration): Flow<O
         }
     }
 
-internal fun Flow<OverlayState>.hideResultsAfter(after: Duration): Flow<OverlayState> =
+internal fun Flow<OverlayState>.hideResultsAfter(
+    after: Duration,
+    listeningTimeout: Duration = Duration.INFINITE,
+): Flow<OverlayState> =
     transformLatest { state ->
         emit(state)
-        if (state.isResult) {
-            delay(after)
-            emit(OverlayState.Idle)
+        when {
+            state.isResult -> {
+                delay(after)
+                emit(OverlayState.Idle)
+            }
+            // Safety net: a listening card nobody updated must not stay on screen forever
+            state is OverlayState.ListeningForCommand || state is OverlayState.ListeningToSpeech -> {
+                delay(listeningTimeout)
+                emit(OverlayState.Idle)
+            }
         }
     }
