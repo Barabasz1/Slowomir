@@ -56,6 +56,10 @@ class GridExecutor @Inject constructor(
 
     override val tag = "GridManager"
 
+    companion object {
+        private const val MIN_CELL_SIZE = 24f
+    }
+
 
     private var gridView: GridView? = null
     private var parentCell: Int? = null
@@ -220,6 +224,12 @@ class GridExecutor @Inject constructor(
 
         require(cell in 1..maxCell)
 
+        val (w, h) = getCellDimensions(cell)
+        if (w <= 0f || h <= 0f || w < MIN_CELL_SIZE || h < MIN_CELL_SIZE ||
+            (w / n) < MIN_CELL_SIZE || (h / n) < MIN_CELL_SIZE) {
+            return false
+        }
+
         if (divisions.isEmpty()) {
             parentCell = cell
         }
@@ -239,6 +249,51 @@ class GridExecutor @Inject constructor(
         selectedCell = null
         redraw()
         return true
+    }
+
+    fun getCellDimensions(cell: Int): Pair<Float, Float> {
+        val displayMetrics = runCatching {
+            CommandExecutorService.instance?.resources?.displayMetrics
+                ?: android.content.res.Resources.getSystem()?.displayMetrics
+        }.getOrNull()
+
+        val defaultW = displayMetrics?.widthPixels?.toFloat()?.takeIf { it > 0f } ?: 1080f
+        val defaultH = displayMetrics?.heightPixels?.toFloat()?.takeIf { it > 0f } ?: 2400f
+
+        val view = gridView
+        var width = defaultW
+        var height = defaultH
+
+        if (view != null && view.isAttachedToWindow && view.width > 0 && view.height > 0) {
+            width = view.width.toFloat()
+            height = view.height.toFloat()
+        }
+
+        val cols = view?.cols ?: colsCount
+        val rows = view?.rows ?: rowsCount
+
+        val maxCell = if (divisions.isEmpty()) {
+            cols * rows
+        } else {
+            divisions.last().second * divisions.last().second
+        }
+        if (cell !in 1..maxCell) return 0f to 0f
+
+        if (divisions.isEmpty()) {
+            return (width / cols) to (height / rows)
+        }
+
+        var cellW = width / cols
+        var cellH = height / rows
+
+        for (i in 0 until divisions.size - 1) {
+            val n = divisions[i].second
+            cellW /= n
+            cellH /= n
+        }
+
+        val lastN = divisions.last().second
+        return (cellW / lastN) to (cellH / lastN)
     }
 
     fun getCellBounds(cell: Int): RectF {
@@ -275,13 +330,12 @@ class GridExecutor @Inject constructor(
         }
         if (cell !in 1..maxCell) return RectF(0f, 0f, 0f, 0f)
 
+        val (cw, ch) = getCellDimensions(cell)
+
         if (divisions.isEmpty()) {
             val cellIndex = cell - 1
             val row = cellIndex / cols
             val col = cellIndex % cols
-
-            val cw = width / cols
-            val ch = height / rows
 
             val left = gridLeft + col * cw
             val top = gridTop + row * ch
@@ -314,12 +368,10 @@ class GridExecutor @Inject constructor(
         val targetRow = targetIndex / lastN
         val targetCol = targetIndex % lastN
 
-        val subW = cellW / lastN
-        val subH = cellH / lastN
-        val left = cellX + targetCol * subW
-        val top = cellY + targetRow * subH
+        val left = cellX + targetCol * cw
+        val top = cellY + targetRow * ch
 
-        return RectF(left, top, left + subW, top + subH)
+        return RectF(left, top, left + cw, top + ch)
     }
 
     fun getCellCenter(cell: Int): ScreenPoint {
