@@ -19,3 +19,6 @@ local.properties
 *.keystore
 debug.keystore
 /.idea/deviceManager.xml
+
+tools/adb_tui/.venv/
+__pycache__/
