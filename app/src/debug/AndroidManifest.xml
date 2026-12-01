@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug builds only: lets tools/adb_tui inject voice input and read the session state over adb. -->
+    <application>
+        <receiver
+            android:name="com.zpi.slowomir.debug.AdbDebugReceiver"
+            android:exported="true" />
+    </application>
+
+</manifest>
