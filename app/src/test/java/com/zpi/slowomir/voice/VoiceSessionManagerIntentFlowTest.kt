@@ -7,6 +7,8 @@ import com.zpi.slowomir.overlay.commands.CommandArgument
 import com.zpi.slowomir.overlay.commands.CommandIdentifier
 import com.zpi.slowomir.overlay.commands.CommandResult
 import com.zpi.slowomir.overlay.commands.textEdit.DictateCommand
+import com.zpi.slowomir.overlay.macro.MacroPlaybackState
+import com.zpi.slowomir.overlay.ui.confirmation.ConfirmationManager
 import com.zpi.slowomir.utils.MediaPlaybackMonitor
 import com.zpi.slowomir.voice.dictation.FieldProfileHolder
 import com.zpi.slowomir.voice.dictation.PunctuationRestorer
@@ -40,6 +42,8 @@ class VoiceSessionManagerIntentFlowTest {
     private val model = IntentModelStub()
     private val fields = FieldProfileHolder()
     private val dictateFactory = mock<DictateCommand.Factory>()
+    private val confirmation = mock<ConfirmationManager>()
+    private val macroPlaybackState = mock<MacroPlaybackState>()
     private val restoration = object : PunctuationRestorer {
         var request: Pair<String, Boolean>? = null
 
@@ -135,6 +139,8 @@ class VoiceSessionManagerIntentFlowTest {
             punctuationRestorer = restoration,
             fieldProfileHolder = fields,
             mediaPlaybackMonitor = media,
+            confirmationManager = confirmation,
+            macroPlaybackState = macroPlaybackState,
         ).also { session ->
             session.accept(VoiceInput.ServiceStarted)
             session.accept(VoiceInput.KeywordDetected)

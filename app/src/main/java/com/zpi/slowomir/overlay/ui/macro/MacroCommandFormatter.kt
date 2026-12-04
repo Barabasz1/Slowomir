@@ -63,16 +63,16 @@ object MacroCommandFormatter {
             "ZoomInNav" -> "Przybliż"
             "ZoomOutNav" -> "Oddal"
 
-            // Touch (raw gestures)
-            "Tap" -> "Dotknij ekranu${atPoint(args)}"
-            "LongTap" -> "Przytrzymaj palec na ekranie${atPoint(args)}${forSeconds(args.long("duration"))}"
-            "Swipe" -> "Przeciągnij palcem po ekranie"
-            "SwipeUp" -> "Przesuń palcem w górę${atPoint(args)}${byForce(args.float("force")?.toInt())}"
-            "SwipeDown" -> "Przesuń palcem w dół${atPoint(args)}${byForce(args.float("force")?.toInt())}"
-            "SwipeLeft" -> "Przesuń palcem w lewo${atPoint(args)}${byForce(args.float("force")?.toInt())}"
-            "SwipeRight" -> "Przesuń palcem w prawo${atPoint(args)}${byForce(args.float("force")?.toInt())}"
-            "PinchIn" -> "Ściśnij palce${atPoint(args)}"
-            "PinchOut" -> "Rozsuń palce${atPoint(args)}"
+            // Touch gestures: named after the element they hit, never after screen coordinates
+            "Tap" -> "Kliknij${onTarget(args)}"
+            "LongTap" -> "Przytrzymaj${onTarget(args)}${forSeconds(args.long("duration"))}"
+            "Swipe" -> "Przeciągnij${onTarget(args)}"
+            "SwipeUp" -> "Przesuń w górę${onTarget(args)}${byForce(args.float("force")?.toInt())}"
+            "SwipeDown" -> "Przesuń w dół${onTarget(args)}${byForce(args.float("force")?.toInt())}"
+            "SwipeLeft" -> "Przesuń w lewo${onTarget(args)}${byForce(args.float("force")?.toInt())}"
+            "SwipeRight" -> "Przesuń w prawo${onTarget(args)}${byForce(args.float("force")?.toInt())}"
+            "PinchIn" -> "Oddal${onTarget(args)}"
+            "PinchOut" -> "Przybliż${onTarget(args)}"
 
             // Media
             "Play" -> "Wznów odtwarzanie"
@@ -150,13 +150,10 @@ object MacroCommandFormatter {
     }
 
     private fun byForce(force: Int?): String =
-        if (force == null) "" else " (siła $force)"
+        ""
 
-    private fun atPoint(args: Args): String {
-        val x = args.float("x") ?: return ""
-        val y = args.float("y") ?: return ""
-        return " w punkcie (${x.toInt()}, ${y.toInt()})"
-    }
+    /** The name of the UI element a gesture was aimed at, or nothing when it is not known. */
+    private fun onTarget(args: Args): String = args.string("targetLabel")?.let { " „$it”" } ?: ""
 
     private class Args(private val map: Map<String, Any?>) {
         fun string(key: String): String? = map[key]?.toString()?.takeIf { it.isNotBlank() }

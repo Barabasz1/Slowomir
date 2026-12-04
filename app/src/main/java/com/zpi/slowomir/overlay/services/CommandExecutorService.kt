@@ -13,7 +13,6 @@ import com.zpi.slowomir.overlay.executors.GridExecutor
 import com.zpi.slowomir.overlay.commands.touch.LongTapCommand
 import com.zpi.slowomir.overlay.executors.LabelsExecutor
 import com.zpi.slowomir.overlay.executors.MacroExecutor
-import com.zpi.slowomir.overlay.log.UiNodeDescriber
 import com.zpi.slowomir.overlay.ui.common.AccessibilityUiTreeSource
 import com.zpi.slowomir.overlay.executors.NavigationExecutor
 import com.zpi.slowomir.overlay.executors.PhoneCallExecutor
@@ -87,9 +86,6 @@ class CommandExecutorService : AccessibilityService() {
     @Inject
     lateinit var longTapCommandFactory: LongTapCommand.Factory
 
-    @Inject
-    lateinit var uiNodeDescriber: UiNodeDescriber
-
     // Executors for different modules
     var labelsExecutor: LabelsExecutor? = null
         private set
@@ -140,7 +136,6 @@ class CommandExecutorService : AccessibilityService() {
             mediator = mediator,
             tapCommandFactory = tapCommandFactory,
             longTapCommandFactory = longTapCommandFactory,
-            uiNodeDescriber = uiNodeDescriber,
             gridExecutor = gridExecutor,
         )
 

@@ -123,6 +123,10 @@ class SelectionManager @Inject constructor(
 
     var timeoutMs: Long = DEFAULT_TIMEOUT_MS
 
+    fun keepOpen() {
+        _selection.value?.let(::publish)
+    }
+
     /**
      * Publishes [selection] and starts its timeout.
      */

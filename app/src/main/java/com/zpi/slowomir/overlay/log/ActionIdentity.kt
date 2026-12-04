@@ -24,33 +24,25 @@ object ActionHasher {
     const val NULL_MARKER = "\u0000"
 
     fun hash(action: ActionDescriptor): String {
-        val parts = if (action.type == ActionType.UI_CLICK) {
-            val hasNodeMetadata = action.resourceId != null ||
-                    action.hierarchyPath != null ||
-                    action.labelHash != null
-            if (hasNodeMetadata) {
-                listOf(
-                    action.type.name,
-                    action.packageName ?: NULL_MARKER,
-                    action.resourceId ?: NULL_MARKER,
-                    action.hierarchyPath ?: NULL_MARKER,
-                    action.labelHash ?: NULL_MARKER,
-                )
-            } else {
-                listOf(
-                    action.type.name,
-                    action.packageName ?: NULL_MARKER,
-                    action.commandType ?: NULL_MARKER,
-                    action.commandArgs ?: NULL_MARKER,
-                )
-            }
-        } else {
-            listOf(
-                action.type.name,
-                action.packageName ?: NULL_MARKER,
-                action.commandType ?: NULL_MARKER,
-                action.commandArgs ?: NULL_MARKER,
-            )
+        val hasNodeMetadata = action.resourceId != null ||
+                action.hierarchyPath != null ||
+                action.labelHash != null
+        val nodeParts = listOf(
+            action.resourceId ?: NULL_MARKER,
+            action.hierarchyPath ?: NULL_MARKER,
+            action.labelHash ?: NULL_MARKER,
+        )
+        val commandParts = listOf(
+            action.commandType ?: NULL_MARKER,
+            action.commandArgs ?: NULL_MARKER,
+        )
+        val head = listOf(action.type.name, action.packageName ?: NULL_MARKER)
+        val parts = when {
+            // A click is identified by the element alone.
+            action.type == ActionType.UI_CLICK && hasNodeMetadata -> head + nodeParts
+            // Other gestures on an element are identified by the element and what was done to it.
+            hasNodeMetadata -> head + nodeParts + commandParts
+            else -> head + commandParts
         }
         return sha256Hex(parts.joinToString(SEPARATOR))
     }
