@@ -38,11 +38,11 @@ class MediaPlaybackMonitor @Inject constructor(
 
         val callback = object : AudioManager.AudioPlaybackCallback() {
             override fun onPlaybackConfigChanged(configs: List<AudioPlaybackConfiguration>) {
-                trySend(configs.any { it.isMedia() })
+                trySend(configs.any { it.isMedia() } && isAudible(audioManager))
             }
         }
         audioManager.registerAudioPlaybackCallback(callback, Handler(Looper.getMainLooper()))
-        trySend(audioManager.activePlaybackConfigurations.any { it.isMedia() })
+        trySend(audioManager.activePlaybackConfigurations.any { it.isMedia() } && isAudible(audioManager))
 
         awaitClose { audioManager.unregisterAudioPlaybackCallback(callback) }
     }
@@ -55,7 +55,7 @@ class MediaPlaybackMonitor @Inject constructor(
      */
     fun isPlayingNow(): Boolean {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        return audioManager.activePlaybackConfigurations.any { it.isMedia() }
+        return audioManager.activePlaybackConfigurations.any { it.isMedia() } && isAudible(audioManager)
     }
 
     fun hasMediaSession(): Boolean {
@@ -68,6 +68,10 @@ class MediaPlaybackMonitor @Inject constructor(
             false
         }
     }
+
+    private fun isAudible(audioManager: AudioManager): Boolean =
+        !audioManager.isStreamMute(AudioManager.STREAM_MUSIC) &&
+            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) > 0
 
     private fun AudioPlaybackConfiguration.isMedia(): Boolean =
         audioAttributes.usage in MEDIA_USAGES
