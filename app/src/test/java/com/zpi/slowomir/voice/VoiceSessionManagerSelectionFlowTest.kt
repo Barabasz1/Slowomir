@@ -89,7 +89,8 @@ class VoiceSessionManagerSelectionFlowTest {
             mock(),
             FieldProfileHolder(),
             mock(),
-            mock()
+            mock(),
+            com.zpi.slowomir.overlay.macro.MacroPlaybackState(),
         )
         sessionManager.accept(VoiceInput.ServiceStarted)
         sessionManager.accept(VoiceInput.KeywordDetected)

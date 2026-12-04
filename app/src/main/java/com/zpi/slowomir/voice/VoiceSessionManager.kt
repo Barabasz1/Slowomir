@@ -11,6 +11,7 @@ import com.zpi.slowomir.overlay.ui.confirmation.ConfirmationSpeechResult
 import com.zpi.slowomir.voice.intent.CommandIntentParser
 import com.zpi.slowomir.voice.intent.CommandIntentResolver
 import com.zpi.slowomir.voice.intent.IntentResolution
+import com.zpi.slowomir.overlay.macro.MacroPlaybackState
 import com.zpi.slowomir.voice.mediator.CommandMediator
 import com.zpi.slowomir.voice.selection.SelectionResult
 import com.zpi.slowomir.voice.selection.Selection
@@ -56,6 +57,7 @@ class VoiceSessionManager @Inject constructor(
     private val fieldProfileHolder: FieldProfileHolder,
     private val confirmationManager: ConfirmationManager = ConfirmationManager(),
     private val mediaPlaybackMonitor: MediaPlaybackMonitor,
+    private val macroPlaybackState: MacroPlaybackState,
 ) : VoiceInputSink, VoiceStateSource {
 
     val selection: StateFlow<Selection?> = selectionManager.selection
@@ -76,6 +78,12 @@ class VoiceSessionManager @Inject constructor(
         when (input) {
             is VoiceInput.SpeechPartial -> {
                 mediator.handleEvent(OverlayEvent.SpeechPartial(input.text, _state.value.textMode()))
+            }
+
+            is VoiceInput.SpeechFinal -> {
+                if (macroPlaybackState.isPlaying && _state.value is VoiceState.CommandExecuting) {
+                    stopMacroIfAsked(input.text)
+                }
             }
 
             is VoiceInput.KeywordDetected -> {
@@ -103,6 +111,15 @@ class VoiceSessionManager @Inject constructor(
             updatePunctuationModel(oldState, newState)
             updateIntentModel(oldState, newState)
             if (newState.isIdle()) mediator.handleEvent(OverlayEvent.SessionIdle)
+        }
+    }
+
+    private fun stopMacroIfAsked(text: String) {
+        scope.launch {
+            val intent = intentParser.parse(text, CommandIntentParser.Context.DEFAULT) ?: return@launch
+            if (intent.identifier != CommandIdentifier.MACRO_STOP) return@launch
+            Log.i(TAG, "Stopping the macro on request: '$text'")
+            mediator.dispatch(commandResolver.resolve(intent))
         }
     }
 
@@ -202,7 +219,17 @@ class VoiceSessionManager @Inject constructor(
                 when (val result = selectionManager.handleSpeech(text)) {
                     is SelectionSpeechResult.Chosen -> proceed(result.intent)
                     is SelectionSpeechResult.Cancelled -> inbox.send(InternalEvent.IntentFailed(result.rawText))
-                    is SelectionSpeechResult.Ignored -> inbox.send(InternalEvent.IntentFailed(result.rawText))
+                    is SelectionSpeechResult.Ignored -> {
+                        // The list covers the screen, so scrolling it is the one thing besides choosing that makes sense
+                        val scroll = intentParser.parse(text, CommandIntentParser.Context.DEFAULT)
+                            ?.takeIf { it.identifier in SCROLL_WHILE_SELECTING }
+                        if (scroll != null) {
+                            selectionManager.keepOpen()
+                            proceed(scroll)
+                        } else {
+                            inbox.send(InternalEvent.IntentFailed(result.rawText))
+                        }
+                    }
                 }
                 return@launch
             }
@@ -391,6 +418,8 @@ class VoiceSessionManager @Inject constructor(
             CommandIdentifier.PHONE_CALL,
             CommandIdentifier.PHONE_PICK_UP,
         )
+
+        private val SCROLL_WHILE_SELECTING = setOf(CommandIdentifier.SWIPE_UP, CommandIdentifier.SWIPE_DOWN)
 
         private val SELECTABLE_INTENTS = setOf(
             CommandIdentifier.PHONE_CALL,

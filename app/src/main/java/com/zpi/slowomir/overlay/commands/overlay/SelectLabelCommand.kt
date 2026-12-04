@@ -4,8 +4,6 @@ import com.zpi.slowomir.overlay.OverlayContext
 import com.zpi.slowomir.overlay.commands.Command
 import com.zpi.slowomir.overlay.commands.CommandResult
 import com.zpi.slowomir.overlay.executors.LabelsExecutor
-import com.zpi.slowomir.overlay.log.ActionDescriptor
-import com.zpi.slowomir.overlay.log.ActionLoggable
 import com.zpi.slowomir.overlay.services.CommandExecutorService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -20,14 +18,10 @@ class SelectLabelCommand @AssistedInject constructor(
     @Assisted("number") private val number: Int?,
     @Assisted("text") private val text: String?,
     @Assisted("long") private val long: Boolean,
-) : Command, ActionLoggable {
-
-    private var target: ActionDescriptor? = null
+) : Command {
 
     override val arguments: Map<String, Any?>
         get() = mapOf("number" to number, "text" to text, "long" to long)
-
-    override fun consumeLoggedAction(): ActionDescriptor? = target
 
     override fun execute(): CommandResult {
         if (CommandExecutorService.instance == null) {
@@ -35,9 +29,7 @@ class SelectLabelCommand @AssistedInject constructor(
         }
         val executor = labelsExecutorProvider.get()
             ?: return CommandResult.Failure("Labels executor is null")
-        target = null
         if (!executor.select(number, text, long)) return CommandResult.Failure("No such label")
-        target = executor.consumeLastTarget()
         return CommandResult.Success()
     }
 

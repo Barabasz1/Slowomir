@@ -5,8 +5,11 @@ import android.graphics.Rect
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import com.zpi.slowomir.overlay.log.db.ActionDefEntity
 import com.zpi.slowomir.overlay.macro.MacroPlaybackState
 import com.zpi.slowomir.overlay.services.CommandExecutorService
+import com.zpi.slowomir.prediction.PredictionNodeMatcher
+import com.zpi.slowomir.utils.ScreenPoint
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,28 +21,93 @@ class UiNodeDescriber @Inject constructor(
 
     private class PathEntry(val node: AccessibilityNodeInfo, val indexInParent: Int)
 
-    fun describeTapAt(x: Float, y: Float): ActionDescriptor? {
-        if (!ActionLogConfig.isEnabled || playbackState.isPlaying) return null
+    /** Where a gesture should really be performed, and the element it is aimed at (null for blank space). */
+    data class AimedPoint(val x: Float, val y: Float, val target: UiNodeTarget?)
 
+    /**
+     * Decides where to perform a gesture meant for the screen point ([x], [y]).
+     *
+     * A [saved] target (from a recorded macro) is looked up in the current screen, so the gesture still hits the
+     * element after it moved; when it cannot be found the original point is used. Without a saved target the element
+     * under the point is described, or nothing when the point is blank space or a macro is playing.
+     */
+    fun aim(saved: UiNodeTarget?, x: Float, y: Float): AimedPoint {
+        if (saved == null) return AimedPoint(x, y, targetAt(x, y))
+        val point = try {
+            locate(saved)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not locate ${saved.label ?: saved.resourceId}", e)
+            null
+        }
+        return AimedPoint(point?.x ?: x, point?.y ?: y, saved)
+    }
+
+    private fun targetAt(x: Float, y: Float): UiNodeTarget? {
+        if (!ActionLogConfig.isEnabled || playbackState.isPlaying) return null
         return try {
-            resolve(x.toInt(), y.toInt())
+            val service = CommandExecutorService.instance ?: return null
+            val root = findRootAt(service, x.toInt(), y.toInt()) ?: return null
+            targetInRoot(root, x.toInt(), y.toInt())
         } catch (e: Exception) {
             Log.w(TAG, "Could not describe the element at ($x, $y)", e)
             null
         }
     }
 
-    private fun resolve(x: Int, y: Int): ActionDescriptor? {
+    /** The point inside the one element on screen matching [target], or null when there is none or several. */
+    private fun locate(target: UiNodeTarget): ScreenPoint? {
         val service = CommandExecutorService.instance ?: return null
-        val root = findRootAt(service, x, y) ?: return null
-        return resolveInRoot(root, x, y)
+        val definition = ActionDefEntity(
+            actionHash = ActionHasher.hash(target.toDescriptor(ActionType.UI_CLICK)),
+            actionType = ActionType.UI_CLICK,
+            packageName = target.packageName,
+            resourceId = target.resourceId,
+            hierarchyPath = target.hierarchyPath,
+            labelHash = target.labelHash,
+        )
+        val roots = (service.windows.sortedByDescending { it.layer }.mapNotNull { it.root } +
+                listOfNotNull(service.rootInActiveWindow))
+            .filter { it.packageName?.toString() == target.packageName }
+
+        val bounds = Rect()
+        for (root in roots) {
+            val matches = PredictionNodeMatcher.findMatchingNodes(root, definition)
+            if (matches.size != 1) continue
+            matches[0].getBoundsInScreen(bounds)
+            if (bounds.isEmpty) continue
+            return ScreenPoint(
+                bounds.left + target.relX * bounds.width(),
+                bounds.top + target.relY * bounds.height(),
+            )
+        }
+        return null
     }
 
-    internal fun resolveInRoot(
-        root: AccessibilityNodeInfo,
-        x: Int,
-        y: Int,
-    ): ActionDescriptor? {
+    private class Hit(val descriptor: ActionDescriptor, val bounds: Rect, val interactive: Boolean)
+
+    /**
+     * The element under the point as a [UiNodeTarget], or null for blank space: a container that cannot be clicked
+     * or scrolled and shows no text says nothing about where the gesture belongs, so it is replayed by position.
+     */
+    internal fun targetInRoot(root: AccessibilityNodeInfo, x: Int, y: Int): UiNodeTarget? {
+        val hit = hitInRoot(root, x, y) ?: return null
+        if (!hit.interactive || hit.bounds.isEmpty) return null
+        val d = hit.descriptor
+        return UiNodeTarget(
+            packageName = d.packageName ?: return null,
+            resourceId = d.resourceId,
+            hierarchyPath = d.hierarchyPath,
+            labelHash = d.labelHash,
+            label = d.label,
+            relX = ((x - hit.bounds.left).toFloat() / hit.bounds.width()).coerceIn(0f, 1f),
+            relY = ((y - hit.bounds.top).toFloat() / hit.bounds.height()).coerceIn(0f, 1f),
+        )
+    }
+
+    internal fun resolveInRoot(root: AccessibilityNodeInfo, x: Int, y: Int): ActionDescriptor? =
+        hitInRoot(root, x, y)?.descriptor
+
+    private fun hitInRoot(root: AccessibilityNodeInfo, x: Int, y: Int): Hit? {
         val chain = findBestTargetChain(root, x, y) ?: return null
         val target = chain.last().node
 
@@ -52,7 +120,7 @@ class UiNodeDescriber @Inject constructor(
         )
         val label = labelOf(target, lowercase = false) ?: descendantLabel(target, lowercase = false)
 
-        return ActionDescriptor(
+        val descriptor = ActionDescriptor(
             type = ActionType.UI_CLICK,
             packageName = packageName,
             resourceId = target.viewIdResourceName?.takeIf { it.isNotBlank() },
@@ -60,6 +128,9 @@ class UiNodeDescriber @Inject constructor(
             labelHash = label?.let { ActionHasher.sha256Hex(it.lowercase(Locale.ROOT)) },
             label = label,
         )
+        val bounds = Rect().also { target.getBoundsInScreen(it) }
+        val interactive = isClickable(target) || target.isLongClickable || target.isScrollable || label != null
+        return Hit(descriptor, bounds, interactive)
     }
 
     private fun findRootAt(service: AccessibilityService, x: Int, y: Int): AccessibilityNodeInfo? {

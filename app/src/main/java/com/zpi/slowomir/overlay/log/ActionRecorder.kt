@@ -146,14 +146,13 @@ class ActionRecorder @Inject constructor(
     }
 
     private fun ActionDescriptor.toEntity(): ActionDefEntity {
-        val isClick = type == ActionType.UI_CLICK
         return ActionDefEntity(
             actionHash = ActionHasher.hash(this),
             actionType = type,
             packageName = packageName,
-            resourceId = if (isClick) resourceId else null,
-            hierarchyPath = if (isClick) hierarchyPath else null,
-            labelHash = if (isClick) labelHash else null,
+            resourceId = resourceId,
+            hierarchyPath = hierarchyPath,
+            labelHash = labelHash,
             commandType = commandType,
             commandArgs = commandArgs,
         )

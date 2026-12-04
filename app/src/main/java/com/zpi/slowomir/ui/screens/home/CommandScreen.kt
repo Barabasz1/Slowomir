@@ -153,10 +153,11 @@ private val macroCommands: Map<String, String> = mapOf(
     "Makro" to "Wyświetlenie listy makr.",
     "Zamknij" to "Ukrycie listy makr.",
     "Makro [numer]" to "Odtworzenie sekwencji komend z wybranego makra.",
-    "Nagraj makro" to "Rozpoczęcie nagrywania makra.",
+    "Nagraj makro" to "Rozpoczęcie nagrywania makra w bieżącej aplikacji i jej sekcji.",
     "Zapisz makro" to "Zakończenie nagrywania i zapisanie makra.",
+    "Zatrzymaj makro" to "Przerwanie odtwarzanego właśnie makra.",
     "Usuń ostatnią akcję" to "Usunięcie ostatnio nagranej czynności z makra podczas nagrywania.",
-    "Nagraj makro tutaj" to "Rozpoczęcie nagrywania makra w bieżącej lokalizacji.",
+    "Nagraj makro ogólne" to "Rozpoczęcie nagrywania makra niezwiązanego z żadną aplikacją.",
     )
 
 private val predictionCommands: Map<String, String> = mapOf(

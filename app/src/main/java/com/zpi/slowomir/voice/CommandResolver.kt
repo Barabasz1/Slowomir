@@ -43,6 +43,7 @@ import com.zpi.slowomir.voice.intent.CommandIntentParser
 import com.zpi.slowomir.overlay.commands.macro.HideMacroOverlayCommand
 import com.zpi.slowomir.overlay.commands.macro.PlayMacroCommand
 import com.zpi.slowomir.overlay.commands.macro.RecordMacroCommand
+import com.zpi.slowomir.overlay.commands.macro.StopMacroCommand
 import com.zpi.slowomir.overlay.commands.macro.ShowMacroOverlayCommand
 import com.zpi.slowomir.overlay.commands.macro.ToggleMacroOverlayCommand
 import com.zpi.slowomir.overlay.commands.textEdit.KeyboardHideCommand
@@ -119,6 +120,7 @@ class CommandResolver @Inject constructor(
     private val toggleMacroOverlayCommandFactory: ToggleMacroOverlayCommand.Factory,
     private val playMacroCommandFactory: PlayMacroCommand.Factory,
     private val recordMacroCommandFactory: RecordMacroCommand.Factory,
+    private val stopMacroCommandFactory: StopMacroCommand.Factory,
     private val finishMacroCommandFactory: FinishMacroCommand.Factory,
     private val deleteMacroCommandFactory: DeleteMacroCommand.Factory,
     private val keepMacroCommandFactory: KeepMacroCommand.Factory,
@@ -251,10 +253,11 @@ class CommandResolver @Inject constructor(
         }
 
         CommandIdentifier.MACRO_RECORD -> recordMacroCommandFactory.create(
-            (intent.argument as? CommandArgument.Text)?.value == CommandIntentParser.RECORD_HERE
+            (intent.argument as? CommandArgument.Text)?.value == CommandIntentParser.RECORD_GENERAL
         )
 
         CommandIdentifier.MACRO_FINISH -> finishMacroCommandFactory.create()
+        CommandIdentifier.MACRO_STOP -> stopMacroCommandFactory.create()
         CommandIdentifier.MACRO_DELETE -> {
             val arg = intent.intArgument()
             if (arg != null)

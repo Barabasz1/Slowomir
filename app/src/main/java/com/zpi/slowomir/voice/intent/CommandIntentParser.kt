@@ -299,6 +299,7 @@ class CommandIntentParser @Inject constructor(
             "sms" -> CommandIdentifier.SMS_WRITE
             "nagraj makro", "rozpocznij nagrywanie makra", "zacznij nagrywać makro", "utwórz nowe makro", "zapisuj czynności jako makro" -> CommandIdentifier.MACRO_RECORD
             "zakończ makro", "zakończ nagrywanie makra", "zatrzymaj nagrywanie makra", "zapisz makro", "skończ nagrywać makro" -> CommandIdentifier.MACRO_FINISH
+            "zatrzymaj makro", "przerwij makro", "stop makro", "zatrzymaj odtwarzanie makra", "przerwij odtwarzanie makra", "zatrzymaj odtwarzanie makro" -> CommandIdentifier.MACRO_STOP
             "makro", "makra",  "lista makr", "lista makro", "lista makra" , "pokaż makra", "pokaż makro","otwórz listę makr", "wyświetl makra","wyświetl makro"  -> CommandIdentifier.MACRO_SHOW
             "usuń ostatnią akcję", "usuń ostatnią komendę", "usuń ostatnią czynność", "skasuj ostatnią akcję", "skasuj ostatnią komendę", "usuń ostatnie polecenie", "cofnij ostatnią akcję", "cofnij ostatnią komendę" -> CommandIdentifier.MACRO_RECORDING_DELETE_LAST
             "schowaj makra", "schowaj makro", "schowaj listę", "zamknij listę", "zamknij makra" -> CommandIdentifier.MACRO_HIDE
@@ -331,9 +332,9 @@ class CommandIntentParser @Inject constructor(
             }
         }
 
-        // Recording at the current position, e.g. "nagraj makro tutaj"
-        if (text.endsWith(" tutaj") && parse(text.removeSuffix(" tutaj"))?.identifier == CommandIdentifier.MACRO_RECORD) {
-            return VoiceIntent(CommandIdentifier.MACRO_RECORD, CommandArgument.Text(RECORD_HERE), rawInput)
+        // Recording that does not start from the current app, e.g. "nagraj makro ogólne"
+        if (text.endsWith(" ogólne") && parse(text.removeSuffix(" ogólne"))?.identifier == CommandIdentifier.MACRO_RECORD) {
+            return VoiceIntent(CommandIdentifier.MACRO_RECORD, CommandArgument.Text(RECORD_GENERAL), rawInput)
         }
 
         divideNumberRegex.find(text)?.let { match ->
@@ -394,7 +395,7 @@ class CommandIntentParser @Inject constructor(
     }
 
     companion object {
-        const val RECORD_HERE = "tutaj"
+        const val RECORD_GENERAL = "ogólne"
         private val SWIPE_IDENTIFIERS = setOf(
             CommandIdentifier.SWIPE_UP,
             CommandIdentifier.SWIPE_DOWN,

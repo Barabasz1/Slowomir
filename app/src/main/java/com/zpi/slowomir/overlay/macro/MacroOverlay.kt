@@ -40,6 +40,8 @@ class MacroOverlay @Inject constructor(
         }
     }
 
+    fun scroll(fraction: Float): Boolean = isShowing && pickerOverlayManager.scrollMacroList(fraction)
+
     fun hasOption(index: Int): Boolean {
         // selection immediately clears options after user says number, so fallback to macro list
         val options = (selectionManager.selection.value as? Selection.MacroSelection)?.options ?: macroSupplier.getMacroList()

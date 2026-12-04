@@ -9,7 +9,7 @@ import dagger.assisted.AssistedInject
 import javax.inject.Provider
 
 /**
- * A command that finishes recording a new macro.
+ * A command that stops the macro that is being played.
  *
  * @param macroExecutorProvider A provider for the macro executor.
  */
@@ -25,7 +25,7 @@ class StopMacroCommand @AssistedInject constructor(
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
-        return macroExecutorProvider.get()?.isPlaying() ?: false
+        return true
     }
 
     @AssistedFactory
