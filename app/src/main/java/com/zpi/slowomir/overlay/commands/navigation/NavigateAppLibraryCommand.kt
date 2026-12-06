@@ -19,7 +19,7 @@ class NavigateAppLibraryCommand @AssistedInject constructor(
 
     override fun execute(): CommandResult {
         val executor = navigationExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.navigateAppLibrary()
         if (!success) return CommandResult.Failure("The launcher does not support opening the app library")

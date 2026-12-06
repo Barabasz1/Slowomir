@@ -14,7 +14,7 @@ class AcceptRecordingMacroCommand @AssistedInject constructor(
 ) : Command {
     override fun execute(): CommandResult {
         val executor = macroExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.acceptRecording()
         return if (success) CommandResult.Success() else CommandResult.Failure("Macro accept recording failed")

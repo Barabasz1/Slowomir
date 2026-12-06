@@ -23,7 +23,7 @@ class DictateCommand @AssistedInject constructor(
 
     override fun execute(): CommandResult {
         val executor = textEditExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.insertText(text)
         return if (success) CommandResult.Success() else CommandResult.Failure("Text dictation failed")

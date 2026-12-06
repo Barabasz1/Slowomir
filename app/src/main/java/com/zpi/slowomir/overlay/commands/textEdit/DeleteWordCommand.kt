@@ -20,7 +20,7 @@ class DeleteWordCommand @AssistedInject constructor(
 
     override fun execute(): CommandResult {
         val executor = textEditExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.deleteWord()
         return if (success) CommandResult.Success() else CommandResult.Failure("Text word delete failed")

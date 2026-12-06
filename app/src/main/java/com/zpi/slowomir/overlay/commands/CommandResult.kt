@@ -20,6 +20,11 @@ sealed class CommandResult {
      */
     data class Failure(val reason: String) : CommandResult() {
         override fun toString(): String = "Failure: $reason"
+
+        companion object {
+            /** Reason used by every command that needs the accessibility service while it is not running. */
+            const val ACCESSIBILITY_UNAVAILABLE = "Accessibility Service is not enabled"
+        }
     }
 
     /**

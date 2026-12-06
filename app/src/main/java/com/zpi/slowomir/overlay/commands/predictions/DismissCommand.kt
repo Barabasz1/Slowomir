@@ -20,7 +20,7 @@ class DismissCommand @AssistedInject constructor(
 
     override fun execute(): CommandResult {
         val executor = predictionExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.dismiss()
         return if (success) CommandResult.Success() else CommandResult.Failure("Predicted action dismissal failed")

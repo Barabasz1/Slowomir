@@ -27,7 +27,7 @@ class NavigateBackCommand @AssistedInject constructor(
         loggedAction = null
 
         val executor = navigationExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.navigateBack()
         if (!success) return CommandResult.Failure("Navigate back failed")

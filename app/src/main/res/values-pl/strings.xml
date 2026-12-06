@@ -13,6 +13,7 @@
     <string name="overlay_error_command_failed">%1$s nie powiodło się: %2$s</string>
     <string name="overlay_error_invalid_context">Nieprawidłowy kontekst: %1$s</string>
     <string name="overlay_error_text_insert">Nie można wpisać tekstu</string>
+    <string name="overlay_error_accessibility_unavailable">Usługa dostępności jest wyłączona. Włącz ją w ustawieniach, aby używać tej komendy.</string>
     <string name="overlay_error_selection_unsupported">Wybór nie jest obsługiwany dla %1$s</string>
     <string name="overlay_error_contact_not_found">Nie znaleziono kontaktu: %1$s</string>
     <string name="overlay_error_contacts_permission_denied">Brak dostępu do kontaktów</string>
