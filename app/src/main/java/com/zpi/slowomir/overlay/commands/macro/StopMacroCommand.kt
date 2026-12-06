@@ -25,7 +25,7 @@ class StopMacroCommand @AssistedInject constructor(
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
-        return true
+        return macroExecutorProvider.get()?.isPlaying() ?: false
     }
 
     @AssistedFactory

@@ -108,7 +108,8 @@ class DefaultCommandMediator @Inject constructor(
         return when (result) {
             is CommandResult.Success -> CommandExecuted(commandName, intent)
             is CommandResult.Failure -> Error(OverlayError.CommandFailed(commandName, result.reason))
-            is CommandResult.InvalidContext -> Error(OverlayError.InvalidContext(result.reason))
+            // The command does not apply in the current context: it is silently dropped, no error shown
+            is CommandResult.InvalidContext -> Idle
         }
     }
 

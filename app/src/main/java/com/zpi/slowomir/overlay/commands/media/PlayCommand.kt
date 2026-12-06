@@ -25,7 +25,7 @@ class PlayCommand @AssistedInject constructor(
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
-        return true
+        return mediaExecutorProvider.get()?.hasMediaToControl() ?: false
     }
 
     @AssistedFactory

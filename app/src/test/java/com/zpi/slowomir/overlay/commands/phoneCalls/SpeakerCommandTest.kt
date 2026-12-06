@@ -5,6 +5,7 @@ import com.zpi.slowomir.overlay.OverlayContext
 import com.zpi.slowomir.overlay.commands.CommandResult
 import com.zpi.slowomir.overlay.executors.PhoneCallExecutor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -63,8 +64,13 @@ class SpeakerCommandTest {
     }
 
     @Test
-    fun `canExecute returns true`() {
+    fun `canExecute is true only while a call is in progress`() {
         val command = SpeakerCommand(mockExecutorProvider, mockContext)
+
+        whenever(mockExecutor.isCallInProgress()).thenReturn(true)
         assertTrue(command.canExecute(mockOverlayContext))
+
+        whenever(mockExecutor.isCallInProgress()).thenReturn(false)
+        assertFalse(command.canExecute(mockOverlayContext))
     }
 }

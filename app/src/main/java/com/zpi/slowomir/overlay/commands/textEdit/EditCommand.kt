@@ -27,7 +27,7 @@ class EditCommand @AssistedInject constructor(
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
-        return true
+        return textEditExecutorProvider.get()?.hasTextTarget() ?: false
     }
 
     @AssistedFactory

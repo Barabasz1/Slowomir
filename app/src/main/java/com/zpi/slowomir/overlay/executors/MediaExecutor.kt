@@ -39,6 +39,21 @@ class MediaExecutor @Inject constructor(
         }
     }
 
+    /**
+     * Whether there is something to control: an active media session or audio playing. Answers `true` when it
+     * cannot tell (no notification access), so the command is still tried through media keys.
+     */
+    fun hasMediaToControl(): Boolean {
+        val manager = context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? MediaSessionManager
+            ?: return true
+        val hasSession = try {
+            manager.getActiveSessions(ComponentName(context, MediaListenerService::class.java)).isNotEmpty()
+        } catch (e: SecurityException) {
+            return true
+        }
+        return hasSession || audioManager?.isMusicActive == true
+    }
+
     private fun sendMediaKey(keyCode: Int): Boolean {
         val am = audioManager ?: run {
             Log.w(TAG, "AudioManager not available, cannot send media key")

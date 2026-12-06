@@ -25,7 +25,7 @@ class PickUpCommand @AssistedInject constructor(
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
-        return true
+        return phoneCallExecutorProvider.get()?.isCallInProgress() ?: false
     }
 
     @AssistedFactory

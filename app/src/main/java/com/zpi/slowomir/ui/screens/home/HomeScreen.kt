@@ -98,8 +98,7 @@ fun computeSlowomirState(
     if (includeTransientResults) {
         if (voiceState is VoiceState.Failed ||
             overlayState is OverlayState.Error ||
-            resultState is CommandResult.Failure ||
-            resultState is CommandResult.InvalidContext
+            resultState is CommandResult.Failure
         ) {
             return SlowomirState.Error
         }
