@@ -113,7 +113,7 @@ class VoiceOverlayManager @Inject constructor(
                 .map { overlay ->
                     val stale = first && overlay.isResult
                     first = false
-                    if (stale) OverlayState.Idle else overlay
+                    if (stale || overlay is OverlayState.CommandExecuted) OverlayState.Idle else overlay
                 }
                 .distinctUntilChanged()
                 .withMinDisplayTime(MIN_DISPLAY.milliseconds)
