@@ -17,7 +17,7 @@ class ZoomOutNavCommand @AssistedInject constructor(
 ) : Command {
     override fun execute(): CommandResult {
         val navExecutor = navigationExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
         val gridExecutor: GridExecutor? = gridExecutorProvider.get()
 
         val success = if (gridExecutor != null && gridExecutor.canExecuteActionOnCell())

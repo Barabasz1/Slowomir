@@ -26,14 +26,14 @@ class PunctuationCommand @AssistedInject constructor(
 
     override fun execute(): CommandResult {
         val executor = textEditExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.insertPunctuation(mark)
         return if (success) CommandResult.Success() else CommandResult.Failure("Punctuation insert failed")
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
-        return true
+        return textEditExecutorProvider.get()?.hasTextTarget() ?: false
     }
 
     @AssistedFactory

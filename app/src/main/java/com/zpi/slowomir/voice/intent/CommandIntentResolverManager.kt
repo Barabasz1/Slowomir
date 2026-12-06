@@ -32,7 +32,10 @@ class CommandIntentResolverManager @Inject constructor(
         return model.initialize()
     }
 
-    override suspend fun resolve(text: String, context: CommandIntentParser.Context): IntentResolution {
+    override suspend fun resolve(
+        text: String,
+        context: CommandIntentParser.Context
+    ): IntentResolution {
         val output = try {
             model.infer(text)
         } catch (t: Throwable) {
@@ -84,35 +87,36 @@ class CommandIntentResolverManager @Inject constructor(
  */
 internal object CommandIntentLabels {
 
-    private val ALIASES = mapOf(
-        "HIDE_KEYBOARD" to "KEYBOARD_HIDE",
-        "SHOW_KEYBOARD" to "KEYBOARD_SHOW",
-    )
-
     /** Class order from the training config (alphabetical). Do not reorder. */
     private val LABELS = listOf(
         "CELL_DIVIDE", "CELL_LONG_PRESS", "CELL_PRESS", "CELL_SELECT", "CELL_SWIPE",
-        "CELL_UNDIVIDE", "GRID_HIDE", "GRID_RESET", "GRID_SHOW", "HIDE_KEYBOARD",
-        "MACRO_FINISH", "MACRO_PLAY", "MACRO_RECORD", "MEDIA_NEXT_TRACK", "MEDIA_PAUSE",
+        "CELL_UNDIVIDE", "GRID_ADD_COL", "GRID_ADD_ROW", "GRID_HIDE", "GRID_RESET", "GRID_SHOW",
+        "GRID_SUBTRACT_COL", "GRID_SUBTRACT_ROW", "GRID_TOGGLE", "KEYBOARD_HIDE", "KEYBOARD_SHOW",
+        "KEYBOARD_TOGGLE", "LABELS_TOGGLE", "LABEL_LONG_PRESS", "LABEL_PRESS", "LOCK_SCREEN",
+        "MACRO_DELETE", "MACRO_FINISH", "MACRO_HIDE", "MACRO_KEEP", "MACRO_PLAY", "MACRO_RECORD",
+        "MACRO_RECORDING_DELETE_LAST", "MACRO_SHOW", "MEDIA_NEXT_TRACK", "MEDIA_PAUSE",
         "MEDIA_PLAY", "MEDIA_PREVIOUS_TRACK", "MEDIA_SKIP_BACKWARD", "MEDIA_SKIP_FORWARD",
-        "NAVIGATE_APP_OPEN", "NAVIGATE_BACK", "NAVIGATE_HOME", "NAVIGATE_RECENT",
-        "NOTIFICATIONS", "OVERLAY_START", "OVERLAY_STOP", "PHONE_CALL", "PHONE_DECLINE",
-        "PHONE_END_CALL", "PHONE_PICK_UP", "PHONE_SPEAKER", "PREDICTION_CONFIRM",
-        "QUICK_SETTINGS", "SHOW_KEYBOARD", "SMS_WRITE", "SWIPE_DOWN", "SWIPE_LEFT",
-        "SWIPE_RIGHT", "SWIPE_UP", "TEXT_CONFIRM", "TEXT_CURSOR_BACKWARD",
-        "TEXT_CURSOR_FORWARD", "TEXT_CURSOR_NEXT_WORD", "TEXT_CURSOR_PREVIOUS_WORD",
-        "TEXT_DELETE_CHARACTER", "TEXT_DELETE_WORD", "TEXT_ENTER", "VOLUME_DOWN",
-        "VOLUME_UP", "ZOOM_IN", "ZOOM_OUT",
+        "NAVIGATE_APP_LIBRARY", "NAVIGATE_APP_OPEN", "NAVIGATE_BACK", "NAVIGATE_HOME",
+        "NAVIGATE_RECENT", "NOTIFICATIONS", "OVERLAY_START", "OVERLAY_STOP", "PHONE_CALL",
+        "PHONE_DECLINE", "PHONE_END_CALL", "PHONE_PICK_UP", "PHONE_SPEAKER", "PREDICTION_CONFIRM",
+        "PREDICTION_DISMISS", "QUICK_SETTINGS", "SCREENSHOT", "SMS_WRITE", "SWIPE_DOWN",
+        "SWIPE_LEFT", "SWIPE_RIGHT", "SWIPE_UP", "TEXT_CANCEL", "TEXT_CONFIRM",
+        "TEXT_CURSOR_BACKWARD", "TEXT_CURSOR_FORWARD", "TEXT_CURSOR_NEXT_WORD",
+        "TEXT_CURSOR_PREVIOUS_WORD", "TEXT_DELETE_CHARACTER", "TEXT_DELETE_WORD", "TEXT_EDIT",
+        "TEXT_ENTER", "TEXT_PUNCTUATION_COMMA", "TEXT_PUNCTUATION_EXCLAMATION",
+        "TEXT_PUNCTUATION_PERIOD", "TEXT_PUNCTUATION_QUESTION", "VOLUME_DOWN", "VOLUME_UP",
+        "ZOOM_IN", "ZOOM_OUT",
     )
+
 
     val INTENTS: List<CommandIdentifier> = run {
         val byName = CommandIdentifier.entries.associateBy { it.name }
-        val missing = LABELS.filter { byName[ALIASES[it] ?: it] == null }
+        val missing = LABELS.filter { byName[it] == null }
         check(missing.isEmpty()) {
             "Intent model labels without a matching CommandIdentifier: $missing. " +
-                    "Add an alias in CommandIntentLabels.ALIASES or update the model/enum so they match."
+                    "Add them to the CommandIdentifier enum or retrain the model so they match."
         }
-        LABELS.map { byName.getValue(ALIASES[it] ?: it) }
+        LABELS.map { byName.getValue(it) }
     }
 
 

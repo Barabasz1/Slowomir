@@ -44,6 +44,10 @@ class MacroExecutor @Inject constructor(
         return true
     }
 
+    fun isPlaying(): Boolean {
+        return macroPlayer.isPlaying
+    }
+
     fun showMacroOverlay(): Boolean {
         return macroOverlay.showOverlay()
     }

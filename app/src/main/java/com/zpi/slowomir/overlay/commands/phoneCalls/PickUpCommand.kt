@@ -18,14 +18,14 @@ class PickUpCommand @AssistedInject constructor(
 ) : Command {
     override fun execute(): CommandResult {
         val executor = phoneCallExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.pickUp()
         return if (success) CommandResult.Success() else CommandResult.Failure("Phone call pick up failed")
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
-        return true
+        return phoneCallExecutorProvider.get()?.isCallInProgress() ?: false
     }
 
     @AssistedFactory

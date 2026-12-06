@@ -107,8 +107,14 @@ class DefaultCommandMediator @Inject constructor(
         val commandName = command::class.simpleName.orEmpty()
         return when (result) {
             is CommandResult.Success -> CommandExecuted(commandName, intent)
-            is CommandResult.Failure -> Error(OverlayError.CommandFailed(commandName, result.reason))
-            is CommandResult.InvalidContext -> Error(OverlayError.InvalidContext(result.reason))
+            is CommandResult.Failure ->
+                if (result.reason == CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE) {
+                    Error(OverlayError.AccessibilityUnavailable)
+                } else {
+                    Error(OverlayError.CommandFailed(commandName, result.reason))
+                }
+            // The command does not apply in the current context: it is silently dropped, no error shown
+            is CommandResult.InvalidContext -> Idle
         }
     }
 

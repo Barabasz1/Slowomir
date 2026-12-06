@@ -13,7 +13,7 @@ class ToggleMacroOverlayCommand @AssistedInject constructor(
 ) : Command {
     override fun execute(): CommandResult {
         val executor = macroExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.toggleMacroOverlay()
         return if (success) CommandResult.Success() else CommandResult.Failure("Macro overlay toggle failed")

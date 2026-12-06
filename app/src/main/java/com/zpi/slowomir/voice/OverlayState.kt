@@ -27,4 +27,5 @@ sealed interface OverlayError {
     data class InvalidContext(val reason: String) : OverlayError
     data class SelectionFailed(val failure: SelectionFailure) : OverlayError
     data object TextInsertFailed : OverlayError
+    data object AccessibilityUnavailable : OverlayError
 }

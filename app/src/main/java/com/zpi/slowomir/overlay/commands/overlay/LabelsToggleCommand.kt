@@ -16,7 +16,7 @@ class LabelsToggleCommand @AssistedInject constructor(
 
     override fun execute(): CommandResult {
         if (CommandExecutorService.instance == null) {
-            return CommandResult.Failure("Accessibility service is not enabled")
+            return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
         }
         val executor = labelsExecutorProvider.get()
             ?: return CommandResult.Failure("Labels executor is null")

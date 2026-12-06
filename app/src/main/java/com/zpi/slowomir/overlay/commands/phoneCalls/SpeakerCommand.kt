@@ -22,7 +22,7 @@ class SpeakerCommand @AssistedInject constructor(
 ) : Command {
     override fun execute(): CommandResult {
         val executor = phoneCallExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         return if (executor.speakerToggle()) {
             CommandResult.Success()
@@ -33,7 +33,7 @@ class SpeakerCommand @AssistedInject constructor(
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
-        return true
+        return phoneCallExecutorProvider.get()?.isCallInProgress() ?: false
     }
 
     @AssistedFactory

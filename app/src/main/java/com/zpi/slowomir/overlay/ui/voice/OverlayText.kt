@@ -29,6 +29,7 @@ internal fun OverlayError.displayText(): String = when (this) {
     is OverlayError.InvalidContext -> stringResource(R.string.overlay_error_invalid_context, reason)
     is OverlayError.SelectionFailed -> failure.displayText()
     is OverlayError.TextInsertFailed -> stringResource(R.string.overlay_error_text_insert)
+    is OverlayError.AccessibilityUnavailable -> stringResource(R.string.overlay_error_accessibility_unavailable)
 }
 
 @Composable

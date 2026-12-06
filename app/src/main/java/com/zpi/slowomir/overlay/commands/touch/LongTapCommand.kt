@@ -22,7 +22,7 @@ class LongTapCommand @AssistedInject constructor(
 
     override fun execute(): CommandResult {
         val executor = touchExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.longTap(x, y, duration)
         return if (success) CommandResult.Success() else CommandResult.Failure("Long tap failed")

@@ -97,6 +97,8 @@ class MacroPlayer @Inject constructor(
         }
     }
 
+    val isPlaying: Boolean get() = playbackState.isPlaying
+
     fun stop() {
         Log.i(TAG, "Stop requested")
         stopMacro = true

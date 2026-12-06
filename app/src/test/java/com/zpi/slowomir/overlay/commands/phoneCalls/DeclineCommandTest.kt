@@ -4,6 +4,7 @@ import com.zpi.slowomir.overlay.OverlayContext
 import com.zpi.slowomir.overlay.commands.CommandResult
 import com.zpi.slowomir.overlay.executors.PhoneCallExecutor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -61,8 +62,13 @@ class DeclineCommandTest {
     }
 
     @Test
-    fun `canExecute returns true`() {
+    fun `canExecute is true only while a call is in progress`() {
         val command = DeclineCommand(mockExecutorProvider)
+
+        whenever(mockExecutor.isCallInProgress()).thenReturn(true)
         assertTrue(command.canExecute(mockOverlayContext))
+
+        whenever(mockExecutor.isCallInProgress()).thenReturn(false)
+        assertFalse(command.canExecute(mockOverlayContext))
     }
 }

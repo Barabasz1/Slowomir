@@ -648,6 +648,11 @@ class TextEditExecutor(
         return false
     }
 
+    /**
+     * Whether there is a text field to act on, judged the same way [enter] does.
+     */
+    fun hasTextTarget(): Boolean = inputConnection() != null || hasFocusedEditorNode()
+
     private fun hasFocusedEditorNode(): Boolean = runCatching {
         val node = AccessibilityUtils.findActiveInputNode(service) ?: return false
         node.refresh() && isActiveEditor(node)

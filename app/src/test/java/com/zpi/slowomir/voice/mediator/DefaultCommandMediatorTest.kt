@@ -108,7 +108,7 @@ class DefaultCommandMediatorTest {
     }
 
     @Test
-    fun `overlay distinguishes a failed action from invalid context`() = runTest(main) {
+    fun `overlay shows an error for a failed action but stays silent for invalid context`() = runTest(main) {
         val mediator = DefaultCommandMediator(logger)
         val command = TestCommand()
         mediator.handleEvent(OverlayEvent.CommandExecuted(command, CommandResult.Failure("no effect")))
@@ -118,7 +118,7 @@ class DefaultCommandMediatorTest {
         )
         mediator.handleEvent(OverlayEvent.CommandExecuted(command, CommandResult.InvalidContext("no focus")))
         assertEquals(
-            OverlayState.Error(OverlayError.InvalidContext("no focus")),
+            OverlayState.Idle,
             mediator.mediatorState.value.overlayState,
         )
     }

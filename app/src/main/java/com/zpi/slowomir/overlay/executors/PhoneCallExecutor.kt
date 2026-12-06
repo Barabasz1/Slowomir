@@ -3,6 +3,7 @@ package com.zpi.slowomir.overlay.executors
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.telecom.TelecomManager
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
@@ -19,6 +20,24 @@ class PhoneCallExecutor(
     private val service: AccessibilityService,
     private val touchExecutor: TouchExecutor = TouchExecutor(service),
 ) {
+
+    /**
+     * Whether a call is ringing, dialing or ongoing. Answers `true` when it cannot tell, so the command is
+     * still tried.
+     */
+    fun isCallInProgress(): Boolean {
+        val audioMode = (service.getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.mode
+        if (audioMode == AudioManager.MODE_IN_CALL || audioMode == AudioManager.MODE_IN_COMMUNICATION ||
+            audioMode == AudioManager.MODE_RINGTONE
+        ) return true
+
+        val telecom = service.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager ?: return true
+        return try {
+            telecom.isInCall
+        } catch (e: SecurityException) {
+            true
+        }
+    }
 
     /**
      * Answers an incoming phone call using the system headset hook action.

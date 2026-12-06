@@ -18,14 +18,14 @@ class EndCommand @AssistedInject constructor(
 ) : Command {
     override fun execute(): CommandResult {
         val executor = phoneCallExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val success = executor.end()
         return if (success) CommandResult.Success() else CommandResult.Failure("Phone call end failed")
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
-        return true
+        return phoneCallExecutorProvider.get()?.isCallInProgress() ?: false
     }
 
     @AssistedFactory

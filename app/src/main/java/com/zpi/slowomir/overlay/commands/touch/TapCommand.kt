@@ -37,7 +37,7 @@ class TapCommand @AssistedInject constructor(
         loggedAction = null
 
         val executor = touchExecutorProvider.get()
-            ?: return CommandResult.Failure("Accessibility Service is not enabled")
+            ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
         val action = uiNodeDescriber.describeTapAt(x, y)
 
