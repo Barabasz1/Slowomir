@@ -47,7 +47,7 @@ class MainViewModelTest {
         on { isActionPredictionEnabled }.thenReturn(MutableStateFlow(true))
         on { isMacroHistoryEnabled }.thenReturn(MutableStateFlow(true))
         on { isOnboardingCompleted }.thenReturn(MutableStateFlow(false))
-        on { showIntroHighlight }.thenReturn(MutableStateFlow(false))
+        on { shouldShowInitialTutorial }.thenReturn(MutableStateFlow(false))
         on { gridRows }.thenReturn(MutableStateFlow(3))
         on { gridCols }.thenReturn(MutableStateFlow(4))
         on { gridType }.thenReturn(MutableStateFlow(GridType.SINGLE))
@@ -135,5 +135,11 @@ class MainViewModelTest {
         runCurrent()
         assertEquals(CommandResult.Failure("gesture cancelled"), viewModel.uiState.value)
         verify(mediator).dispatch(tap)
+    }
+
+    @Test
+    fun `completing initial tutorial updates preferences flag`() {
+        viewModel.completeInitialTutorial()
+        verify(preferences).setShouldShowInitialTutorial(false)
     }
 }

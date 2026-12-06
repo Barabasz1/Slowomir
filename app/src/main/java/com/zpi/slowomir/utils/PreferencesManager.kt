@@ -23,9 +23,9 @@ class PreferencesManager @Inject constructor(
         MutableStateFlow(prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false))
     val isOnboardingCompleted: StateFlow<Boolean> = _isOnboardingCompleted.asStateFlow()
 
-    private val _showIntroHighlight =
-        MutableStateFlow(prefs.getBoolean(KEY_SHOW_INTRO_HIGHLIGHT, false))
-    val showIntroHighlight: StateFlow<Boolean> = _showIntroHighlight.asStateFlow()
+    private val _shouldShowInitialTutorial =
+        MutableStateFlow(prefs.getBoolean(KEY_SHOULD_SHOW_INITIAL_TUTORIAL, false))
+    val shouldShowInitialTutorial: StateFlow<Boolean> = _shouldShowInitialTutorial.asStateFlow()
 
     private val _gridRows = MutableStateFlow(
         prefs.getInt(KEY_GRID_ROWS, DEFAULT_GRID_ROWS).coerceIn(GRID_MIN, GRID_MAX)
@@ -96,13 +96,13 @@ class PreferencesManager @Inject constructor(
         _isOnboardingCompleted.value = completed
         prefs.edit { putBoolean(KEY_ONBOARDING_COMPLETED, completed) }
         if (completed) {
-            setIntroHighlightShown(true)
+            setShouldShowInitialTutorial(true)
         }
     }
 
-    fun setIntroHighlightShown(show: Boolean) {
-        _showIntroHighlight.value = show
-        prefs.edit { putBoolean(KEY_SHOW_INTRO_HIGHLIGHT, show) }
+    fun setShouldShowInitialTutorial(show: Boolean) {
+        _shouldShowInitialTutorial.value = show
+        prefs.edit { putBoolean(KEY_SHOULD_SHOW_INITIAL_TUTORIAL, show) }
     }
 
     companion object {
@@ -119,7 +119,7 @@ class PreferencesManager @Inject constructor(
 
         private const val KEY_OVERLAY_ENABLED = "is_overlay_enabled"
         private const val KEY_ONBOARDING_COMPLETED = "is_onboarding_completed"
-        private const val KEY_SHOW_INTRO_HIGHLIGHT = "show_intro_highlight"
+        private const val KEY_SHOULD_SHOW_INITIAL_TUTORIAL = "should_show_initial_tutorial"
         private const val KEY_ACTION_PREDICTION_ENABLED = "is_action_prediction_enabled"
         private const val KEY_MACRO_HISTORY_ENABLED = "is_macro_history_enabled"
     }
