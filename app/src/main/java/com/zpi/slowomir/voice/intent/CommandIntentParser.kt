@@ -302,6 +302,7 @@ class CommandIntentParser @Inject constructor(
             "makro", "makra",  "lista makr", "lista makro", "lista makra" , "pokaż makra", "pokaż makro","otwórz listę makr", "wyświetl makra","wyświetl makro"  -> CommandIdentifier.MACRO_SHOW
             "usuń ostatnią akcję", "usuń ostatnią komendę", "usuń ostatnią czynność", "skasuj ostatnią akcję", "skasuj ostatnią komendę", "usuń ostatnie polecenie", "cofnij ostatnią akcję", "cofnij ostatnią komendę" -> CommandIdentifier.MACRO_RECORDING_DELETE_LAST
             "schowaj makra", "schowaj makro", "schowaj listę", "zamknij listę", "zamknij makra" -> CommandIdentifier.MACRO_HIDE
+            "wielki szczur potwór" -> CommandIdentifier.NAVIGATE_OPEN_URL
 
             else -> null
         }

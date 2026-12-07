@@ -12,6 +12,7 @@ import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCRE
 import com.zpi.slowomir.overlay.executors.TouchExecutor.Companion.DEFAULT_SWIPE_FORCE
 import com.zpi.slowomir.utils.ScreenPoint
 import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import com.zpi.slowomir.utils.SwipeDirection
 
@@ -145,6 +146,25 @@ class NavigationExecutor(
             true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to launch package: $packageName", e)
+            false
+        }
+    }
+
+    /**
+     * Opens a URL in the default browser.
+     *
+     * @param url The URL to open.
+     * @return `true` if the URL was successfully opened.
+     */
+    fun openUrl(url: String): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            service.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to open URL: $url", e)
             false
         }
     }

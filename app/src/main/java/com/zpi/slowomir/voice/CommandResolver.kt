@@ -97,6 +97,7 @@ class CommandResolver @Inject constructor(
     private val nextTrackCommandFactory: NextTrackCommand.Factory,
     private val previousTrackCommandFactory: PreviousTrackCommand.Factory,
     private val openAppCommandFactory: OpenAppCommand.Factory,
+    private val openUrlCommandFactory: OpenUrlCommand.Factory,
     private val gridEnableCommandFactory: GridEnableCommand.Factory,
     private val disableGridCommandFactory: GridDisableCommand.Factory,
     private val gridToggleCommandFactory: GridToggleCommand.Factory,
@@ -140,6 +141,7 @@ class CommandResolver @Inject constructor(
         CommandIdentifier.NAVIGATE_BACK -> navigateBackCommandFactory.create()
         // NAVIGATE_APP_OPEN
         CommandIdentifier.NAVIGATE_APP_OPEN -> openAppCommandFactory.create(intent.textArgument())
+        CommandIdentifier.NAVIGATE_OPEN_URL -> openUrlCommandFactory.create("https://bigrat.monster/")
 
         // Grid
         CommandIdentifier.GRID_TOGGLE -> gridToggleCommandFactory.create()

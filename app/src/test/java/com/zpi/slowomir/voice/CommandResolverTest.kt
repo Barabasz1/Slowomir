@@ -83,6 +83,7 @@ class CommandResolverTest {
     private val nextTrackCommandFactory = mock<NextTrackCommand.Factory>()
     private val previousTrackCommandFactory = mock<PreviousTrackCommand.Factory>()
     private val openAppCommandFactory = mock<OpenAppCommand.Factory>()
+    private val openUrlCommandFactory = mock<OpenUrlCommand.Factory>()
     private val gridEnableCommandFactory = mock<GridEnableCommand.Factory>()
     private val disableGridCommandFactory = mock<GridDisableCommand.Factory>()
     private val gridToggleCommandFactory = mock<GridToggleCommand.Factory>()
@@ -157,6 +158,7 @@ class CommandResolverTest {
         nextTrackCommandFactory = nextTrackCommandFactory,
         previousTrackCommandFactory = previousTrackCommandFactory,
         openAppCommandFactory = openAppCommandFactory,
+        openUrlCommandFactory = openUrlCommandFactory,
         gridEnableCommandFactory = gridEnableCommandFactory,
         disableGridCommandFactory = disableGridCommandFactory,
         gridToggleCommandFactory = gridToggleCommandFactory,
