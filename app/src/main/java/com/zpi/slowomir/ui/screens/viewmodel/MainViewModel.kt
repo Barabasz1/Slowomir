@@ -72,7 +72,7 @@ class MainViewModel @Inject constructor(
     val isActionPredictionEnabled: StateFlow<Boolean> = preferencesManager.isActionPredictionEnabled
     val isMacroHistoryEnabled: StateFlow<Boolean> = preferencesManager.isMacroHistoryEnabled
     val isOnboardingCompleted: StateFlow<Boolean> = preferencesManager.isOnboardingCompleted
-    val showIntroHighlight: StateFlow<Boolean> = preferencesManager.showIntroHighlight
+    val shouldShowInitialTutorial: StateFlow<Boolean> = preferencesManager.shouldShowInitialTutorial
 
     val gridRows: StateFlow<Int> = preferencesManager.gridRows
     val gridCols: StateFlow<Int> = preferencesManager.gridCols
@@ -158,8 +158,8 @@ class MainViewModel @Inject constructor(
         preferencesManager.setOnboardingCompleted(true)
     }
 
-    fun dismissIntroHighlight() {
-        preferencesManager.setIntroHighlightShown(false)
+    fun completeInitialTutorial() {
+        preferencesManager.setShouldShowInitialTutorial(false)
     }
 
     fun startVoiceService() {

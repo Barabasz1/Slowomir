@@ -27,19 +27,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.List
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -150,10 +147,8 @@ fun HomeScreen(
     onStartVoiceService: () -> Unit,
     onStopVoiceService: () -> Unit,
     modifier: Modifier = Modifier,
-    onIntroductionClick: () -> Unit = {},
+    onTutorialClick: () -> Unit = {},
     onCommandsClick: () -> Unit = {},
-    showIntroHighlight: Boolean = false,
-    onDismissIntroHighlight: () -> Unit = {},
 ) {
     val context = LocalContext.current
     var showTransientResult by remember { mutableStateOf(false) }
@@ -236,22 +231,10 @@ fun HomeScreen(
         ) {
             Spacer(Modifier.height(32.dp))
 
-            if (showIntroHighlight) {
-                IntroTooltipBanner(
-                    onDismiss = onDismissIntroHighlight,
-                )
-            }
-
             NavTile(
-                title = stringResource(R.string.home_tile_instructions),
-                icon = Icons.Rounded.Info,
-                isHighlighted = showIntroHighlight,
-                onClick = {
-                    if (showIntroHighlight) {
-                        onDismissIntroHighlight()
-                    }
-                    onIntroductionClick()
-                },
+                title = stringResource(R.string.home_tile_tutorial),
+                icon = Icons.Rounded.School,
+                onClick = onTutorialClick,
             )
 
             Spacer(Modifier.height(24.dp))
@@ -459,102 +442,21 @@ private fun StartStopButton(
 
 
 @Composable
-private fun IntroTooltipBanner(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .background(
-                color = Color(0xFFFF9800),
-                shape = RoundedCornerShape(
-                    topStart = 12.dp,
-                    topEnd = 12.dp,
-                    bottomStart = 0.dp,
-                    bottomEnd = 0.dp
-                )
-            )
-            .fillMaxWidth()
-            .padding(
-                start = 12.dp,
-                end = 6.dp,
-                top = 2.dp,
-                bottom = 2.dp
-            ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Info,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(15.dp)
-        )
-
-        Spacer(Modifier.width(8.dp))
-
-        Text(
-            text = stringResource(R.string.home_intro_tooltip),
-            style = MaterialTheme.typography.labelMedium,
-            color = Color.White,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f)
-        )
-
-        IconButton(
-            onClick = onDismiss,
-            modifier = Modifier.size(28.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(R.string.home_intro_tooltip_dismiss),
-                tint = Color.White,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-    }
-}
-
-
-
-
-@Composable
 private fun NavTile(
     title: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    isHighlighted: Boolean = false,
 ) {
-    val highlightColor = Color(0xFFFF9800)
-
-    val borderColor = if (isHighlighted) {
-        highlightColor
-    } else {
-        MaterialTheme.colorScheme.outlineVariant
-    }
-
-    val borderWidth = if (isHighlighted) 2.dp else 1.dp
-
-    val containerColor = if (isHighlighted) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
-
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(
-            topStart = if (isHighlighted) 0.dp else 24.dp,
-            topEnd = if (isHighlighted) 0.dp else 24.dp,
-            bottomStart = 24.dp,
-            bottomEnd = 24.dp
-        ),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = containerColor,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
         border = BorderStroke(
-            borderWidth,
-            borderColor,
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant,
         ),
     ) {
         Row(
@@ -570,11 +472,7 @@ private fun NavTile(
                 modifier = Modifier
                     .size(48.dp)
                     .background(
-                        if (isHighlighted) {
-                            highlightColor.copy(alpha = 0.2f)
-                        } else {
-                            MaterialTheme.colorScheme.primaryContainer
-                        },
+                        MaterialTheme.colorScheme.primaryContainer,
                         RoundedCornerShape(16.dp),
                     ),
                 contentAlignment = Alignment.Center,
@@ -582,11 +480,7 @@ private fun NavTile(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (isHighlighted) {
-                        highlightColor
-                    } else {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    },
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
 

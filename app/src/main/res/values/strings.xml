@@ -39,11 +39,8 @@
     <string name="home_current_state">CURRENT STATE</string>
     <string name="home_start_listening">Start listening</string>
     <string name="home_stop_listening">Stop listening</string>
-    <string name="home_tile_instructions">Instructions</string>
+    <string name="home_tile_tutorial">Tutorial</string>
     <string name="home_tile_commands">Command list</string>
-    <string name="home_intro_tooltip">See how to use the app</string>
-    <string name="home_intro_tooltip_dismiss">Dismiss hint</string>
-    <string name="introduction_title">Introduction to the app</string>
 
     <!-- Permissions -->
     <string name="permission_accessibility">Accessibility service</string>
@@ -66,7 +63,7 @@
     <string name="onboarding_permissions_title">App permissions</string>
     <string name="onboarding_permissions_subtitle">SłowoMIR needs certain system permissions to work properly.</string>
     <string name="onboarding_permissions_enable_required">Enable the required permissions:</string>
-    <string name="onboarding_go_to_app">Go to the app</string>
+    <string name="onboarding_go_to_tutorial">Go to tutorial</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -108,4 +105,127 @@
     <string name="macros_title">Macros</string>
     <string name="commands_title">Command list</string>
     <string name="home_stop_confirm">Tap again to turn off</string>
+
+    <!-- Tutorial -->
+    <string name="tutorial_close">Close tutorial</string>
+    <string name="tutorial_back">Back</string>
+    <string name="tutorial_next">Next</string>
+    <string name="tutorial_finish">Finish</string>
+    <string name="tutorial_step_counter">%1$d / %2$d</string>
+    <string name="tutorial_extra_commands_label">More commands:</string>
+
+    <!-- Tutorial titles & short hints -->
+    <string name="tutorial_wake_title">Wake word</string>
+    <string name="tutorial_wake_hint">Start listening and wake SłowoMIR by voice. When finished, put it to sleep with any phrase below.</string>
+
+    <string name="tutorial_gestures_title">Swipes and gestures</string>
+    <string name="tutorial_gestures_hint">Try any command below on the list at the bottom of the screen — e.g. say „Przewiń w dół” or „Przewiń w górę”.</string>
+
+    <string name="tutorial_nav_title">System navigation</string>
+    <string name="tutorial_nav_hint">Try any command below to open apps, system panels, or go back.</string>
+
+    <string name="tutorial_labels_title">Element labels</string>
+    <string name="tutorial_labels_hint">Follow the steps below to tap „Start” by number, or say „Kliknij Start” directly.</string>
+
+    <string name="tutorial_grid_title">Precision grid</string>
+    <string name="tutorial_grid_hint">When a button has no text, follow the sequence below to hit the small target.</string>
+
+    <string name="tutorial_media_title">Media and volume</string>
+    <string name="tutorial_media_hint">When a track or podcast is playing, waking SłowoMIR („Słowomir”) automatically pauses it. Try any command below.</string>
+
+    <string name="tutorial_phone_title">Calls and SMS</string>
+    <string name="tutorial_phone_hint">Call contacts, handle calls, and start texts hands-free using any command below.</string>
+
+    <string name="tutorial_text_title">Text input and editing</string>
+    <string name="tutorial_text_hint">Typing has two modes: first enter dictation mode with „Pisz”, then after dictating say „Edytuj” to switch to edit mode and fix words.</string>
+
+    <string name="tutorial_macros_title">Macros</string>
+    <string name="tutorial_macros_hint">Follow the sequence below on the test buttons to record and replay your own macro.</string>
+
+    <string name="tutorial_prediction_title">Action prediction</string>
+    <string name="tutorial_prediction_hint">When a pulsing frame highlights a button like below, confirm or dismiss it with either command.</string>
+
+    <!-- Tutorial sequences -->
+    <string name="tutorial_labels_seq_1">Say „Pokaż etykiety”</string>
+    <string name="tutorial_labels_seq_2">Say the button number or „Kliknij [number]”</string>
+
+    <string name="tutorial_grid_seq_1">Say „Pokaż siatkę”</string>
+    <string name="tutorial_grid_seq_2">Say „[number]” of the cell over the target</string>
+    <string name="tutorial_grid_seq_3">Optional: „Podziel” or „Podziel 9”</string>
+    <string name="tutorial_grid_seq_4">Say „Kliknij” or „Przytrzymaj”</string>
+
+    <string name="tutorial_text_seq_1">Tap the field and say „Pisz” (dictation mode)</string>
+    <string name="tutorial_text_seq_2">Dictate your message</string>
+    <string name="tutorial_text_seq_3">Say „Edytuj” (switch to edit mode)</string>
+    <string name="tutorial_text_seq_4">Edit: „Usuń słowo”, „Do przodu / Do tyłu”, „Kropka / Przecinek”</string>
+    <string name="tutorial_text_seq_5">Finish: „Zatwierdź” or „Anuluj”</string>
+
+    <string name="tutorial_macros_seq_1">Say „Nagraj makro”</string>
+    <string name="tutorial_macros_seq_2">Run commands (e.g. tap Step A and Step B)</string>
+    <string name="tutorial_macros_seq_3">Say „Zapisz makro”</string>
+    <string name="tutorial_macros_seq_4">Replay: „Makro” → „Makro [number]”</string>
+
+    <!-- Tutorial command chips -->
+    <string name="tutorial_cmd_slowomir">„Słowomir”</string>
+    <string name="tutorial_cmd_sleep">„Wyłącz” / „Uśpij”</string>
+    <string name="tutorial_cmd_scroll_vertical">„Przewiń w dół / w górę”</string>
+    <string name="tutorial_cmd_scroll_horizontal">„Przewiń w lewo / w prawo”</string>
+    <string name="tutorial_cmd_zoom">„Przybliż” / „Oddal”</string>
+    <string name="tutorial_cmd_back">„Wstecz” / „Cofnij”</string>
+    <string name="tutorial_cmd_home">„Ekran startowy”</string>
+    <string name="tutorial_cmd_recent">„Ostatnie”</string>
+    <string name="tutorial_cmd_apps">„Aplikacje”</string>
+    <string name="tutorial_cmd_open_app">„Otwórz [app]”</string>
+    <string name="tutorial_cmd_notifications">„Powiadomienia”</string>
+    <string name="tutorial_cmd_quick_settings">„Szybkie ustawienia”</string>
+    <string name="tutorial_cmd_screenshot">„Zrzut ekranu”</string>
+    <string name="tutorial_cmd_lock">„Zablokuj”</string>
+    <string name="tutorial_cmd_tap_start">„Kliknij Start”</string>
+    <string name="tutorial_cmd_hold_name">„Przytrzymaj [name]”</string>
+    <string name="tutorial_cmd_undivide">„Cofnij podział”</string>
+    <string name="tutorial_cmd_hide_grid">„Ukryj siatkę”</string>
+    <string name="tutorial_cmd_grid_adjust">„Dodaj wiersz / kolumnę”</string>
+    <string name="tutorial_cmd_volume_up">„Głośniej”</string>
+    <string name="tutorial_cmd_volume_down">„Ciszej”</string>
+    <string name="tutorial_cmd_play_pause">„Graj” / „Pauza”</string>
+    <string name="tutorial_cmd_tracks">„Następny / Poprzedni utwór”</string>
+    <string name="tutorial_cmd_seek">„Przewiń do przodu o 30 s”</string>
+    <string name="tutorial_cmd_call">„Zadzwoń [contact]”</string>
+    <string name="tutorial_cmd_sms">„Napisz SMS [contact]”</string>
+    <string name="tutorial_cmd_answer_decline">„Odbierz” / „Odrzuć”</string>
+    <string name="tutorial_cmd_end_call">„Rozłącz”</string>
+    <string name="tutorial_cmd_speaker">„Głośnomówiący”</string>
+    <string name="tutorial_cmd_keyboard">„Pokaż / Schowaj klawiaturę”</string>
+    <string name="tutorial_cmd_macro_undo">„Usuń ostatnią akcję”</string>
+    <string name="tutorial_cmd_yes">„Tak” / „Potwierdź”</string>
+    <string name="tutorial_cmd_no">„Nie” / „Odrzuć sugestię”</string>
+
+    <!-- Tutorial playground strings -->
+    <string name="tutorial_wake_enable_btn">Start listening</string>
+    <string name="tutorial_wake_waiting">Now say: „Słowomir”</string>
+    <string name="tutorial_wake_success">SłowoMIR hears you!</string>
+    <string name="tutorial_gestures_item">List item %1$d</string>
+    <string name="tutorial_gestures_target">Bottom target</string>
+    <string name="tutorial_gestures_success">Scrolled!</string>
+    <string name="tutorial_gestures_settings_note">You can invert swipe directions in Settings.</string>
+    <string name="tutorial_nav_prompt">Try saying „Powiadomienia” or „Szybkie ustawienia” right now.</string>
+    <string name="tutorial_nav_success">Command executed!</string>
+    <string name="tutorial_labels_start">Start</string>
+    <string name="tutorial_labels_option_a">Option A</string>
+    <string name="tutorial_labels_option_b">Option B</string>
+    <string name="tutorial_labels_success">Start button tapped!</string>
+    <string name="tutorial_grid_prompt">Hit the small target below using the grid:</string>
+    <string name="tutorial_grid_move_target">Move target</string>
+    <string name="tutorial_grid_success">Target hit!</string>
+    <string name="tutorial_media_volume_label">Media volume: %1$d%%</string>
+    <string name="tutorial_media_prompt">Say „Głośniej” or „Ciszej” to test live.</string>
+    <string name="tutorial_media_success">Controls work!</string>
+    <string name="tutorial_phone_sample_note">If multiple contacts match, SłowoMIR shows a list — say its number (e.g. „Dwa”).</string>
+    <string name="tutorial_text_placeholder">Tap here and say „Pisz”…</string>
+    <string name="tutorial_text_clear">Clear</string>
+    <string name="tutorial_text_success">Text entered! Say „Edytuj” to enter edit mode, or „Zatwierdź”.</string>
+    <string name="tutorial_macros_step_a">Step A</string>
+    <string name="tutorial_macros_step_b">Step B</string>
+    <string name="tutorial_macros_note">Saved and suggested macros appear in the Macros tab.</string>
+    <string name="tutorial_prediction_btn">Sample button</string>
 </resources>

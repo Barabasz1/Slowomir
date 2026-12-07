@@ -294,7 +294,7 @@ fun OnboardingPermissionsScreen(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = stringResource(R.string.onboarding_go_to_app),
+                    text = stringResource(R.string.onboarding_go_to_tutorial),
                     color = MaterialTheme.colorScheme.onPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold

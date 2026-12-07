@@ -73,22 +73,22 @@ class PreferencesManagerTest {
     }
 
     @Test
-    fun `onboarding highlights introduction until dismissed and settings survive recreation`() {
+    fun `onboarding enables initial tutorial until completed and settings survive recreation`() {
         val manager = PreferencesManager(context)
         assertFalse(manager.isOnboardingCompleted.value)
-        assertFalse(manager.showIntroHighlight.value)
+        assertFalse(manager.shouldShowInitialTutorial.value)
         assertTrue(manager.isOverlayEnabled.value)
 
         manager.setOnboardingCompleted(true)
         manager.setOverlayEnabled(false)
         manager.setInvertedControls(true)
-        assertTrue(manager.showIntroHighlight.value)
-        assertTrue(PreferencesManager(context).showIntroHighlight.value)
+        assertTrue(manager.shouldShowInitialTutorial.value)
+        assertTrue(PreferencesManager(context).shouldShowInitialTutorial.value)
 
-        manager.setIntroHighlightShown(false)
+        manager.setShouldShowInitialTutorial(false)
         val reopened = PreferencesManager(context)
         assertTrue(reopened.isOnboardingCompleted.value)
-        assertFalse(reopened.showIntroHighlight.value)
+        assertFalse(reopened.shouldShowInitialTutorial.value)
         assertFalse(reopened.isOverlayEnabled.value)
         assertTrue(reopened.invertedControls.value)
     }

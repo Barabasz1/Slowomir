@@ -29,14 +29,19 @@ import com.zpi.slowomir.ui.screens.dev.DevScreen
 import com.zpi.slowomir.ui.screens.viewmodel.MainViewModel
 import com.zpi.slowomir.ui.screens.home.CommandsScreen
 import com.zpi.slowomir.ui.screens.home.HomeScreen
-import com.zpi.slowomir.ui.screens.home.IntroductionScreen
 import com.zpi.slowomir.ui.screens.macros.MacrosScreen
 import com.zpi.slowomir.ui.screens.onboarding.OnboardingFlow
 import com.zpi.slowomir.ui.screens.settings.SettingsScreen
+import com.zpi.slowomir.ui.screens.tutorial.TutorialScreen
 
 private enum class HomeDestination {
-    INTRODUCTION,
     COMMANDS
+}
+
+private enum class RootDestination {
+    MAIN,
+    PERMISSIONS,
+    TUTORIAL,
 }
 
 @Composable
@@ -47,9 +52,10 @@ fun MainScreen(
     var selectedTab by rememberSaveable { mutableStateOf(AppTab.HOME) }
     var homeDestination by rememberSaveable { mutableStateOf<HomeDestination?>(null) }
     var showPermissionsScreen by rememberSaveable { mutableStateOf(false) }
+    var showTutorialFromHome by rememberSaveable { mutableStateOf(false) }
 
     val isOnboardingCompleted by mainViewModel.isOnboardingCompleted.collectAsState()
-    val showIntroHighlight by mainViewModel.showIntroHighlight.collectAsState()
+    val shouldShowInitialTutorial by mainViewModel.shouldShowInitialTutorial.collectAsState()
     val isServiceRunning by mainViewModel.isVoiceRunning.collectAsState()
     val voiceState by mainViewModel.voiceState.collectAsState()
     val mediatorState by mainViewModel.overlayState.collectAsState()
@@ -80,7 +86,13 @@ fun MainScreen(
         tab != AppTab.DEV || BuildConfig.DEBUG
     }
 
-    val isManagingPermissions = selectedTab == AppTab.SETTINGS && showPermissionsScreen
+    val isShowingTutorial = shouldShowInitialTutorial || showTutorialFromHome
+    val isManagingPermissions = !isShowingTutorial && selectedTab == AppTab.SETTINGS && showPermissionsScreen
+    val rootDestination = when {
+        isShowingTutorial -> RootDestination.TUTORIAL
+        isManagingPermissions -> RootDestination.PERMISSIONS
+        else -> RootDestination.MAIN
+    }
     val mainContentState = rememberSaveableStateHolder()
 
     BackHandler(enabled = isManagingPermissions) {
@@ -90,23 +102,38 @@ fun MainScreen(
     // Animate the entire destination, including its navigation bar. Removing the bar
     // from a shared Scaffold would resize both screens in the middle of the slide.
     SlideNavigationContent(
-        targetState = isManagingPermissions,
+        targetState = rootDestination,
         direction = { _, target ->
-            if (target) NavigationDirection.Forward else NavigationDirection.Backward
+            if (target == RootDestination.MAIN) NavigationDirection.Backward else NavigationDirection.Forward
         },
-        label = "Settings to Permissions Animation",
+        label = "Root Navigation Animation",
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-    ) { managingPermissions ->
-        if (managingPermissions) {
-            ManagePermissionsScreen(
+    ) { destination ->
+        when (destination) {
+            RootDestination.TUTORIAL -> TutorialScreen(
+                isServiceRunning = isServiceRunning,
+                voiceState = voiceState,
+                mediatorState = mediatorState,
+                onStartVoiceService = { mainViewModel.startVoiceService() },
+                onClose = {
+                    if (shouldShowInitialTutorial) {
+                        mainViewModel.completeInitialTutorial()
+                    }
+                    showTutorialFromHome = false
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            RootDestination.PERMISSIONS -> ManagePermissionsScreen(
                 onBack = { showPermissionsScreen = false },
                 modifier = Modifier.fillMaxSize().safeDrawingPadding()
             )
-        } else {
-            // Restore the settings scroll position after returning from permissions.
-            mainContentState.SaveableStateProvider("main") {
+
+            RootDestination.MAIN -> {
+                // Restore the settings scroll position after returning from permissions or tutorial.
+                mainContentState.SaveableStateProvider("main") {
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     bottomBar = {
@@ -153,15 +180,8 @@ fun MainScreen(
                                         onStartVoiceService = { mainViewModel.startVoiceService() },
                                         onStopVoiceService = { mainViewModel.stopVoiceService() },
                                         modifier = Modifier,
-                                        onIntroductionClick = { homeDestination = HomeDestination.INTRODUCTION },
+                                        onTutorialClick = { showTutorialFromHome = true },
                                         onCommandsClick = { homeDestination = HomeDestination.COMMANDS },
-                                        showIntroHighlight = showIntroHighlight,
-                                        onDismissIntroHighlight = { mainViewModel.dismissIntroHighlight() },
-                                    )
-
-                                    HomeDestination.INTRODUCTION -> IntroductionScreen(
-                                        onBack = { homeDestination = null },
-                                        modifier = Modifier,
                                     )
 
                                     HomeDestination.COMMANDS -> CommandsScreen(
@@ -214,6 +234,7 @@ fun MainScreen(
                         }
                     }
                 }
+            }
             }
         }
     }
