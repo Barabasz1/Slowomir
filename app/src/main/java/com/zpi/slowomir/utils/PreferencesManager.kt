@@ -55,6 +55,17 @@ class PreferencesManager @Inject constructor(
     )
     val isMacroHistoryEnabled: StateFlow<Boolean> = _isMacroHistoryEnabled.asStateFlow()
 
+    /** Dev option: stops the microphone engines (KWS and STT) so input only comes from the debug sources. */
+    private val _isVoiceRecognitionDisabled = MutableStateFlow(
+        prefs.getBoolean(KEY_VOICE_RECOGNITION_DISABLED, false)
+    )
+    val isVoiceRecognitionDisabled: StateFlow<Boolean> = _isVoiceRecognitionDisabled.asStateFlow()
+
+    fun setVoiceRecognitionDisabled(disabled: Boolean) {
+        _isVoiceRecognitionDisabled.value = disabled
+        prefs.edit { putBoolean(KEY_VOICE_RECOGNITION_DISABLED, disabled) }
+    }
+
     fun setGridRows(rows: Int) {
         val value = rows.coerceIn(GRID_MIN, GRID_MAX)
         _gridRows.value = value
@@ -122,5 +133,6 @@ class PreferencesManager @Inject constructor(
         private const val KEY_SHOW_INTRO_HIGHLIGHT = "show_intro_highlight"
         private const val KEY_ACTION_PREDICTION_ENABLED = "is_action_prediction_enabled"
         private const val KEY_MACRO_HISTORY_ENABLED = "is_macro_history_enabled"
+        private const val KEY_VOICE_RECOGNITION_DISABLED = "is_voice_recognition_disabled"
     }
 }

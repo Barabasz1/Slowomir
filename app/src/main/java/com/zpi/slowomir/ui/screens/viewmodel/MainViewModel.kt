@@ -71,6 +71,7 @@ class MainViewModel @Inject constructor(
     val isOverlayEnabled: StateFlow<Boolean> = preferencesManager.isOverlayEnabled
     val isActionPredictionEnabled: StateFlow<Boolean> = preferencesManager.isActionPredictionEnabled
     val isMacroHistoryEnabled: StateFlow<Boolean> = preferencesManager.isMacroHistoryEnabled
+    val isVoiceRecognitionDisabled: StateFlow<Boolean> = preferencesManager.isVoiceRecognitionDisabled
     val isOnboardingCompleted: StateFlow<Boolean> = preferencesManager.isOnboardingCompleted
     val showIntroHighlight: StateFlow<Boolean> = preferencesManager.showIntroHighlight
 
@@ -117,6 +118,9 @@ class MainViewModel @Inject constructor(
     fun setGridRows(rows: Int) = preferencesManager.setGridRows(rows)
     fun setGridCols(cols: Int) = preferencesManager.setGridCols(cols)
     fun setGridType(type: GridType) = preferencesManager.setGridType(type)
+
+    fun setVoiceRecognitionDisabled(disabled: Boolean) =
+        preferencesManager.setVoiceRecognitionDisabled(disabled)
 
     fun setInvertedControls(inverted: Boolean) = preferencesManager.setInvertedControls(inverted)
 

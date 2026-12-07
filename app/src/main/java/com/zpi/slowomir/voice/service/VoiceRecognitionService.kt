@@ -42,6 +42,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import com.zpi.slowomir.utils.PreferencesManager
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
@@ -74,6 +76,9 @@ class VoiceRecognitionService : Service() {
 
     @Inject
     lateinit var screenWaker: ScreenWaker
+
+    @Inject
+    lateinit var preferencesManager: PreferencesManager
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var engineJob: Job? = null
@@ -202,8 +207,10 @@ class VoiceRecognitionService : Service() {
     }
 
     private suspend fun superviseEngines() {
-        stateSource.state
-            .map { it.engine() }
+        combine(
+            stateSource.state.map { it.engine() },
+            preferencesManager.isVoiceRecognitionDisabled
+        ) { engine, disabled -> if (disabled) Engine.NONE else engine }
             .distinctUntilChanged()
             .collectLatest {
                 when (it) {
@@ -219,7 +226,7 @@ class VoiceRecognitionService : Service() {
      */
     private suspend fun returnToKwsWhenIdle() {
         stateSource.state.collectLatest { state ->
-            if (state is VoiceState.Listening) {
+            if (state is VoiceState.Listening && !preferencesManager.isVoiceRecognitionDisabled.value) {
                 delay(LISTENING_TIMEOUT_MS)
                 Log.i(TAG, "No speech for ${LISTENING_TIMEOUT_MS}ms, back to keyword spotting")
                 sink.accept(VoiceInput.EnableKwsMode)

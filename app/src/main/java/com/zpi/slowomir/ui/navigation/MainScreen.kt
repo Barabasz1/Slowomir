@@ -55,6 +55,7 @@ fun MainScreen(
     val mediatorState by mainViewModel.overlayState.collectAsState()
     val resultState by mainViewModel.uiState.collectAsState()
     val isOverlayEnabled by mainViewModel.isOverlayEnabled.collectAsState()
+    val isVoiceRecognitionDisabled by mainViewModel.isVoiceRecognitionDisabled.collectAsState()
     val isActionPredictionEnabled by mainViewModel.isActionPredictionEnabled.collectAsState()
     val isMacroHistoryEnabled by mainViewModel.isMacroHistoryEnabled.collectAsState()
     val gridRows by mainViewModel.gridRows.collectAsState()
@@ -202,6 +203,8 @@ fun MainScreen(
 
                         AppTab.DEV -> if (BuildConfig.DEBUG) {
                             DevScreen(
+                                voiceRecognitionDisabled = isVoiceRecognitionDisabled,
+                                onVoiceRecognitionDisabledChange = { mainViewModel.setVoiceRecognitionDisabled(it) },
                                 onSpeechInput = { mainViewModel.simulateSpeechInput(it) },
                                 onSpeechCompleted = { mainViewModel.simulateSpeechCompletion(it) },
                                 onWakeWord = { mainViewModel.simulateWakeWord() },

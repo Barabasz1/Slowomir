@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +32,8 @@ import com.zpi.slowomir.ui.components.ScreenScaffold
 
 @Composable
 fun DevScreen(
+    voiceRecognitionDisabled: Boolean,
+    onVoiceRecognitionDisabledChange: (Boolean) -> Unit,
     onSpeechInput: (String) -> Unit,
     onSpeechCompleted: (String) -> Unit,
     onWakeWord: () -> Unit,
@@ -63,6 +68,24 @@ fun DevScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top),
     ) {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Disable voice recognition")
+                Text(
+                    "Microphone engines stay off; input only comes from this screen or adb.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Switch(
+                checked = voiceRecognitionDisabled,
+                onCheckedChange = onVoiceRecognitionDisabledChange
+            )
+        }
 
         OutlinedTextField(
             value = inputText,
