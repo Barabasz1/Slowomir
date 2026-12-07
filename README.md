@@ -112,7 +112,9 @@ app/src/main/java/com/zpi/slowomir/
 
 ## Credits and licences
 
-- Keyword spotting is based on [multilingual_kws](https://github.com/harvard-edge/multilingual_kws)
-  by Harvard Edge.
 - Speech recognition uses [Vosk](https://alphacephei.com/vosk/).
 - The app uses the Lato typeface (SIL Open Font License).
+- Keyword spotting is based on [multilingual_kws](https://github.com/harvard-edge/multilingual_kws)
+  by Harvard Edge.
+- Keyword spotting audio feature extraction uses [TensorFlow Lite Micro Frontend](https://github.com/tensorflow/tensorflow/tree/master/tensorflow/lite/experimental/microfrontend/lib) by Google ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
+- Keyword spotting FFT processing uses [KISS FFT](https://github.com/mborgerding/kissfft) by Mark Borgerding ([BSD 3-Clause License](https://opensource.org/licenses/BSD-3-Clause)).
