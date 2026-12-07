@@ -23,6 +23,7 @@ import com.zpi.slowomir.R
 import com.zpi.slowomir.kws.KeywordSpotter
 import com.zpi.slowomir.kws.KwsResult
 import com.zpi.slowomir.overlay.executors.GridExecutor
+import com.zpi.slowomir.overlay.executors.LabelsExecutor
 import com.zpi.slowomir.overlay.executors.MacroExecutor
 import com.zpi.slowomir.overlay.executors.MediaExecutor
 import com.zpi.slowomir.utils.MediaPlaybackMonitor
@@ -50,6 +51,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.zpi.slowomir.overlay.ui.voice.PickerOverlayManager
 import com.zpi.slowomir.overlay.ui.voice.VoiceOverlayManager
+import javax.inject.Provider
 
 /**
  * Dedicated Foreground Service responsible for recording audio and running the Vosk
@@ -111,6 +113,9 @@ class VoiceRecognitionService : Service() {
 
     @Inject
     lateinit var gridExecutor: GridExecutor
+
+    @Inject
+    lateinit var labelsExecutor: Provider<LabelsExecutor?>
 
     @Inject
     lateinit var macroExecutor: MacroExecutor
@@ -253,6 +258,7 @@ class VoiceRecognitionService : Service() {
                         }
                         sink.accept(VoiceInput.KeywordDetected)
                     }
+
                     is KwsResult.Error -> sink.accept(VoiceInput.EnableSpeechRecognition)
                 }
             }
@@ -274,7 +280,9 @@ class VoiceRecognitionService : Service() {
                     when (result) {
                         is SttResult.Partial -> sink.accept(VoiceInput.SpeechPartial(result.text))
                         is SttResult.Final -> sink.accept(VoiceInput.SpeechFinal(result.text))
-                        is SttResult.Error -> fail(result.exception.message ?: "Rozpoznawanie mowy nie działa")
+                        is SttResult.Error -> fail(
+                            result.exception.message ?: "Rozpoznawanie mowy nie działa"
+                        )
                     }
                 }
         } finally {
@@ -330,6 +338,7 @@ class VoiceRecognitionService : Service() {
     private fun shutDownOverlayFeatures() {
         runCatching {
             gridExecutor.disable()
+            labelsExecutor.get()?.hide()
             macroExecutor.stopMacro()
             macroExecutor.discardRecording()
             macroExecutor.hideMacroOverlay()
