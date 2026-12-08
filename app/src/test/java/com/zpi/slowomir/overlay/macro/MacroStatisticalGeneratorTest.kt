@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import com.zpi.slowomir.overlay.commands.Command
 import com.zpi.slowomir.overlay.commands.CommandFactory
 import com.zpi.slowomir.overlay.commands.SerializedCommand
+import com.zpi.slowomir.overlay.commands.navigation.NavigateBackCommand
+import com.zpi.slowomir.overlay.commands.navigation.OpenAppCommand
 import com.zpi.slowomir.overlay.log.ActionType
 import com.zpi.slowomir.overlay.log.db.ActionDao
 import com.zpi.slowomir.overlay.log.db.LoggedActionEvent
@@ -75,7 +77,51 @@ class MacroStatisticalGeneratorTest {
         assertEquals(listOf(listOf(a, b, c)), limited.map { it.commands })
     }
 
-    private fun register(type: String): Command = mock<Command>().also { command ->
+    @Test
+    fun `back navigation breaks coherence even when the sequence repeats`() = runTest {
+        register("A")
+        register("back", mock<NavigateBackCommand>())
+        register("B")
+        whenever(dao.getAllLoggedEvents()).thenReturn(
+            listOf(
+                event(0, "A"), event(1, "back"), event(2, "B"),
+                event(70_000, "A"), event(70_001, "back"), event(70_002, "B"),
+            ),
+        )
+
+        assertEquals(emptyList<Macro>(), generator.generateMacros(currentPackageName = "notes.app"))
+    }
+
+    @Test
+    fun `returning to an app already visited is excluded from a proposed macro`() = runTest {
+        val openMail = mock<OpenAppCommand> {
+            on { arguments }.thenReturn(mapOf("packageName" to "mail.app"))
+        }
+        val openNotes = mock<OpenAppCommand> {
+            on { arguments }.thenReturn(mapOf("packageName" to "notes.app"))
+        }
+        register("mail", openMail)
+        register("notes", openNotes)
+        whenever(dao.getAllLoggedEvents()).thenReturn(
+            listOf(event(0, "mail"), event(1, "notes", pkg = "mail.app")),
+        )
+
+        assertEquals(emptyList<Macro>(), generator.generateMacros(anyPosition = true))
+    }
+
+    @Test
+    fun `a long uninterrupted sequence is limited to seven actions`() = runTest {
+        val types = (1..8).map { "action-$it" }
+        val commands = types.map { register(it) }
+        whenever(dao.getAllLoggedEvents()).thenReturn(
+            types.mapIndexed { index, type -> event(index.toLong(), type) },
+        )
+
+        val best = generator.generateMacros(currentPackageName = "notes.app", limit = 1).single()
+        assertEquals(commands.take(7), best.commands)
+    }
+
+    private fun register(type: String, command: Command = mock()): Command = command.also {
         whenever(factory.createFromJson(type, null)).thenReturn(command)
         val serialized = mock<SerializedCommand> {
             on { this.type }.thenReturn(type)
