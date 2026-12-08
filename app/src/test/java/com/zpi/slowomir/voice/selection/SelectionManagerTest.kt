@@ -3,6 +3,9 @@ package com.zpi.slowomir.voice.selection
 import android.content.Context
 import com.zpi.slowomir.overlay.commands.CommandArgument
 import com.zpi.slowomir.overlay.commands.CommandIdentifier
+import com.zpi.slowomir.overlay.macro.Macro
+import com.zpi.slowomir.utils.ApplicationUtils.AppItem
+import com.zpi.slowomir.utils.ApplicationUtils.ApplicationLookupResult
 import com.zpi.slowomir.utils.ContactLookupResult
 import com.zpi.slowomir.utils.ContactOption
 import com.zpi.slowomir.utils.ContactUtils
@@ -26,6 +29,59 @@ class SelectionManagerTest {
     private val applicationUtils = mock<com.zpi.slowomir.utils.ApplicationUtils>()
     private val macroSupplier = mock<com.zpi.slowomir.overlay.macro.MacroSupplier>()
     private val manager = SelectionManager(context, contactUtils, applicationUtils, macroSupplier, PolishTextNormalizer())
+
+    @Test
+    fun `ambiguous app selection preserves the options and resolves to the chosen package`() = runBlocking {
+        val original = intent(CommandIdentifier.NAVIGATE_APP_OPEN, "Notatki")
+        val apps = listOf(
+            AppItem("Notatki", "notes.app", mock()),
+            AppItem("Notatki", "notes.work", mock()),
+        )
+        whenever(applicationUtils.lookup("Notatki")).thenReturn(ApplicationLookupResult.Ambiguous(apps))
+
+        assertEquals(SelectionResult.Pending, manager.begin(original))
+        assertEquals(Selection.Application(original, apps), manager.selection.value)
+        assertEquals(SelectionSpeechResult.Ignored("trzy"), manager.handleSpeech("trzy"))
+        assertTrue(manager.isActive)
+
+        val target = original.copy(argument = CommandArgument.Text("notes.work"))
+        assertEquals(SelectionSpeechResult.Chosen(target), manager.handleSpeech("wybierz drugi"))
+        assertFalse(manager.isActive)
+        assertNull(manager.choose(2))
+    }
+
+    @Test
+    fun `app selection reports a missing app and resolves a unique match without a picker`() = runBlocking {
+        val original = intent(CommandIdentifier.NAVIGATE_APP_OPEN, "Notatki")
+        whenever(applicationUtils.lookup("Notatki")).thenReturn(
+            ApplicationLookupResult.NotFound,
+            ApplicationLookupResult.Found("notes.app"),
+        )
+        assertEquals(SelectionResult.Failed(SelectionFailure.ApplicationNotFound("Notatki")), manager.begin(original))
+        assertFalse(manager.isActive)
+
+        val target = original.copy(argument = CommandArgument.Text("notes.app"))
+        assertEquals(SelectionResult.Resolved(target), manager.begin(original))
+        assertFalse(manager.isActive)
+    }
+
+    @Test
+    fun `macro picker rejects an empty list and creates a one-based playback intent from a valid choice`() = runBlocking {
+        val show = intent(CommandIdentifier.MACRO_SHOW, null)
+        val macros = listOf(Macro(), Macro(isGenerated = true))
+        whenever(macroSupplier.getMacroList()).thenReturn(emptyList(), macros)
+
+        assertEquals(SelectionResult.Failed(SelectionFailure.NoMacros), manager.begin(show))
+        assertFalse(manager.isActive)
+        assertEquals(SelectionResult.Pending, manager.begin(show))
+        assertEquals(macros, (manager.selection.value as Selection.MacroSelection).options)
+        assertNull(manager.choose(0))
+        assertTrue(manager.isActive)
+
+        val target = VoiceIntent(CommandIdentifier.MACRO_PLAY, CommandArgument.Number(2))
+        assertEquals(SelectionSpeechResult.Chosen(target), manager.handleSpeech("makro dwa"))
+        assertFalse(manager.isActive)
+    }
 
     private val options = listOf(
         ContactOption("Kasia Dom", "111222333"),

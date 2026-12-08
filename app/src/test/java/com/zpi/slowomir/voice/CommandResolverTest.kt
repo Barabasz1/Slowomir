@@ -435,6 +435,18 @@ class CommandResolverTest {
     }
 
     @Test
+    fun `spoken shortcut creates the browser command for its configured destination`() {
+        val parser = com.zpi.slowomir.voice.intent.CommandIntentParser(PolishTextNormalizer())
+        val openUrl = OpenUrlCommand({ null }, "https://bigrat.monster/")
+        whenever(openUrlCommandFactory.create("https://bigrat.monster/")).thenReturn(openUrl)
+
+        val intent = requireNotNull(parser.parse("Wielki szczur potwór"))
+        assertEquals(CommandIdentifier.NAVIGATE_OPEN_URL, intent.identifier)
+        assertSame(openUrl, resolver.resolve(intent))
+        verify(openUrlCommandFactory).create("https://bigrat.monster/")
+    }
+
+    @Test
     fun `swipe force has defaults and clamps model output to the supported range`() {
         val low = mock<SwipeUpNavCommand>()
         val high = mock<SwipeUpNavCommand>()

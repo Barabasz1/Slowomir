@@ -92,4 +92,22 @@ class PreferencesManagerTest {
         assertFalse(reopened.isOverlayEnabled.value)
         assertTrue(reopened.invertedControls.value)
     }
+
+    @Test
+    fun `macro history and action prediction remain independent across recreation`() {
+        val manager = PreferencesManager(context)
+        assertTrue(manager.isMacroHistoryEnabled.value)
+        assertTrue(manager.isActionPredictionEnabled.value)
+
+        manager.setMacroHistoryEnabled(false)
+        val reopened = PreferencesManager(context)
+        assertFalse(reopened.isMacroHistoryEnabled.value)
+        assertTrue(reopened.isActionPredictionEnabled.value)
+
+        reopened.setActionPredictionEnabled(false)
+        reopened.setMacroHistoryEnabled(true)
+        val configured = PreferencesManager(context)
+        assertTrue(configured.isMacroHistoryEnabled.value)
+        assertFalse(configured.isActionPredictionEnabled.value)
+    }
 }
