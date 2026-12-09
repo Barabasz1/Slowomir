@@ -33,7 +33,7 @@ object DatabaseModule {
             .addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     super.onCreate(db)
-                    seedDatabase(db)
+//                    seedDatabase(db)
                 }
             })
             .fallbackToDestructiveMigration(true)

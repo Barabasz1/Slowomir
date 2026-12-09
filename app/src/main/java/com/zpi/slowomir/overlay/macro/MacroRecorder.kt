@@ -1,9 +1,6 @@
 package com.zpi.slowomir.overlay.macro
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import android.util.Log
 import com.zpi.slowomir.overlay.commands.Command
 import com.zpi.slowomir.overlay.log.CommandLogger
@@ -42,7 +39,7 @@ class MacroRecorder @Inject constructor(
     private val _state = MutableStateFlow<RecordingState>(RecordingState.Idle)
     val state: StateFlow<RecordingState> = _state.asStateFlow()
 
-    fun startRecording(rememberStartingPoint: Boolean = false): Boolean {
+    fun startRecording(rememberStartingPoint: Boolean = true): Boolean {
         reset()
         _state.value = RecordingState.Recording(0)
         recordedStartingPoint = if (rememberStartingPoint) detectCurrentStartingPoint() else null
@@ -131,32 +128,16 @@ class MacroRecorder @Inject constructor(
         val pkg =
             runCatching { mediatorProvider.get().mediatorState.value.overlayContext.packageName }
                 .getOrNull()
-                ?.takeIf { it.isNotBlank() }
+                ?.takeIf { it.isNotBlank() && it != context.packageName }
                 ?: CommandExecutorService.instance?.rootInActiveWindow?.packageName?.toString()
                     ?.takeIf { it.isNotBlank() }
                 ?: return null
 
-        return if (pkg in getLauncherPackages()) {
+        return if (pkg in LauncherPackages.of(context)) {
             MacroStartingPoint.Home
         } else {
             MacroStartingPoint.App(pkg, sectionDetector.currentSection())
         }
-    }
-
-    private fun getLauncherPackages(): Set<String> {
-        val intent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_HOME)
-        }
-        val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.packageManager.queryIntentActivities(
-                intent,
-                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        }
-        return resolveInfos.mapNotNull { it.activityInfo?.packageName }.toSet()
     }
 
     private companion object {

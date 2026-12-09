@@ -7,8 +7,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import com.zpi.slowomir.overlay.commands.Command
-import com.zpi.slowomir.overlay.log.ActionDescriptor
-import com.zpi.slowomir.overlay.log.UiNodeDescriber
 import com.zpi.slowomir.overlay.commands.touch.LongTapCommand
 import com.zpi.slowomir.overlay.commands.touch.PinchInCommand
 import com.zpi.slowomir.overlay.commands.touch.PinchOutCommand
@@ -51,7 +49,6 @@ class GridExecutor @Inject constructor(
     private val pinchOutCommandFactory: PinchOutCommand.Factory,
     private val swipeCommandFactory: SwipeCommand.Factory,
     private val preferencesManager: PreferencesManager,
-    private val uiNodeDescriber: UiNodeDescriber,
 ) : OverlayWindowManager(hostProvider) {
 
     override val tag = "GridManager"
@@ -384,25 +381,20 @@ class GridExecutor @Inject constructor(
         return getCellCenter(cell)
     }
 
-    private var lastTarget: ActionDescriptor? = null
-    fun consumeLastTarget(): ActionDescriptor? = lastTarget.also { lastTarget = null }
-
     private inline fun dispatchCellCommand(
         cell: Int,
-        describeTarget: Boolean = false,
         commandFactory: (x: Float, y: Float) -> Command
     ): Boolean {
         if (gridView == null) return false
         val (x, y) = getTouchCoords(cell)
-        lastTarget = if (describeTarget) uiNodeDescriber.describeTapAt(x, y) else null
-        mediator.dispatchScoped(commandFactory(x, y), logged = false)
+        mediator.dispatchScoped(commandFactory(x, y))
         resetSelection()
         redraw()
         return true
     }
 
     private fun tapCell(cell: Int): Boolean {
-        return dispatchCellCommand(cell, describeTarget = true) { x, y ->
+        return dispatchCellCommand(cell) { x, y ->
             tapCommandFactory.create(x, y)
         }
     }
@@ -412,7 +404,7 @@ class GridExecutor @Inject constructor(
     }
 
     private fun longTapCell(cell: Int, duration: Long = DEFAULT_HOLD_DURATION): Boolean {
-        return dispatchCellCommand(cell, describeTarget = true) { x, y ->
+        return dispatchCellCommand(cell) { x, y ->
             longTapCommandFactory.create(x, y, duration)
         }
     }

@@ -46,6 +46,7 @@ class VoiceSessionManagerContactSelectionTest {
             punctuationRestorer = mock(),
             fieldProfileHolder = FieldProfileHolder(),
             mediaPlaybackMonitor = mock(),
+            macroPlaybackState = com.zpi.slowomir.overlay.macro.MacroPlaybackState(),
         )
     }
 

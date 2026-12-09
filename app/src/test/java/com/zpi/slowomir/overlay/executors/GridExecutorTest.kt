@@ -68,7 +68,7 @@ class GridExecutorTest {
         }
         grid = GridExecutor(
             hostProvider, mock(), mock(), mock(), mock(), mock(), mock(), mock(),
-            mock(), mock(), mock(), preferences, mock(),
+            mock(), mock(), mock(), preferences,
         )
     }
 

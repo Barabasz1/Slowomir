@@ -106,6 +106,7 @@ class CommandResolverTest {
     private val toggleMacroOverlayCommandFactory = mock<ToggleMacroOverlayCommand.Factory>()
     private val playMacroCommandFactory = mock<PlayMacroCommand.Factory>()
     private val recordMacroCommandFactory = mock<RecordMacroCommand.Factory>()
+    private val stopMacroCommandFactory = mock<com.zpi.slowomir.overlay.commands.macro.StopMacroCommand.Factory>()
     private val finishMacroCommandFactory = mock<FinishMacroCommand.Factory>()
     private val deleteMacroCommandFactory = mock<DeleteMacroCommand.Factory>()
     private val keepMacroCommandFactory = mock<KeepMacroCommand.Factory>()
@@ -177,6 +178,7 @@ class CommandResolverTest {
         toggleMacroOverlayCommandFactory = toggleMacroOverlayCommandFactory,
         playMacroCommandFactory = playMacroCommandFactory,
         recordMacroCommandFactory = recordMacroCommandFactory,
+        stopMacroCommandFactory = stopMacroCommandFactory,
         finishMacroCommandFactory = finishMacroCommandFactory,
         deleteMacroCommandFactory = deleteMacroCommandFactory,
         keepMacroCommandFactory = keepMacroCommandFactory,
@@ -414,23 +416,23 @@ class CommandResolverTest {
     }
 
     @Test
-    fun `parser to resolver passes macro positions as zero based indices and preserves record here`() {
+    fun `parser to resolver passes macro positions as zero based indices and preserves record general`() {
         val parser = com.zpi.slowomir.voice.intent.CommandIntentParser(PolishTextNormalizer())
         val play = mock<PlayMacroCommand>()
         val delete = mock<DeleteMacroCommand>()
         val keep = mock<KeepMacroCommand>()
-        val recordHere = mock<RecordMacroCommand>()
+        val recordGeneral = mock<RecordMacroCommand>()
         val record = mock<RecordMacroCommand>()
         whenever(playMacroCommandFactory.create(0)).thenReturn(play)
         whenever(deleteMacroCommandFactory.create(1)).thenReturn(delete)
         whenever(keepMacroCommandFactory.create(2)).thenReturn(keep)
-        whenever(recordMacroCommandFactory.create(true)).thenReturn(recordHere)
+        whenever(recordMacroCommandFactory.create(true)).thenReturn(recordGeneral)
         whenever(recordMacroCommandFactory.create(false)).thenReturn(record)
 
         assertSame(play, resolver.resolve(requireNotNull(parser.parse("Odtwórz makro jeden"))))
         assertSame(delete, resolver.resolve(requireNotNull(parser.parse("Usuń makro dwa"))))
         assertSame(keep, resolver.resolve(requireNotNull(parser.parse("Zachowaj makro trzy"))))
-        assertSame(recordHere, resolver.resolve(requireNotNull(parser.parse("Nagraj makro tutaj"))))
+        assertSame(recordGeneral, resolver.resolve(requireNotNull(parser.parse("Nagraj makro ogólne"))))
         assertSame(record, resolver.resolve(requireNotNull(parser.parse("Nagraj makro"))))
     }
 

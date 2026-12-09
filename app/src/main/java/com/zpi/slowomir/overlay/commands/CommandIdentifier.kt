@@ -76,6 +76,7 @@ enum class CommandIdentifier {
     SMS_WRITE,
     MACRO_RECORD,
     MACRO_FINISH,
+    MACRO_STOP,
     MACRO_PLAY,
     MACRO_SHOW,
     MACRO_HIDE,
