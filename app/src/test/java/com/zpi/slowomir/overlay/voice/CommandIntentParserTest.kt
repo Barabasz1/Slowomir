@@ -353,7 +353,7 @@ class CommandIntentParserTest {
             Triple("Poprzedni wyraz", CommandIdentifier.TEXT_CURSOR_PREVIOUS_WORD, null),
             Triple("Wstaw znak zapytania", CommandIdentifier.TEXT_PUNCTUATION_QUESTION, null),
             Triple("W górę trzy", CommandIdentifier.SWIPE_UP, CommandArgument.Number(3)),
-            Triple("Nagraj makro tutaj", CommandIdentifier.MACRO_RECORD, CommandArgument.Text(CommandIntentParser.RECORD_HERE)),
+            Triple("Nagraj makro ogólne", CommandIdentifier.MACRO_RECORD, CommandArgument.Text(CommandIntentParser.RECORD_GENERAL)),
         )
         for ((phrase, id, argument) in cases) {
             assertEquals(VoiceIntent(id, argument, phrase), parser.parse(phrase))

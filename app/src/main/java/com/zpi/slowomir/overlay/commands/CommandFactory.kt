@@ -21,6 +21,8 @@ import com.zpi.slowomir.overlay.commands.grid.UndivideCellCommand
 import com.zpi.slowomir.overlay.commands.grid.ZoomInCellCommand
 import com.zpi.slowomir.overlay.commands.grid.ZoomOutCellCommand
 import com.zpi.slowomir.overlay.commands.macro.AcceptRecordingMacroCommand
+import com.zpi.slowomir.overlay.commands.overlay.LabelsToggleCommand
+import com.zpi.slowomir.overlay.commands.overlay.SelectLabelCommand
 import com.zpi.slowomir.overlay.commands.macro.DeleteLastRecordedActionCommand
 import com.zpi.slowomir.overlay.commands.macro.DeleteMacroCommand
 import com.zpi.slowomir.overlay.commands.macro.KeepMacroCommand
@@ -83,6 +85,7 @@ import com.zpi.slowomir.overlay.commands.touch.SwipeRightCommand
 import com.zpi.slowomir.overlay.commands.touch.SwipeUpCommand
 import com.zpi.slowomir.overlay.commands.touch.TapCommand
 import com.zpi.slowomir.overlay.executors.TouchExecutor.Companion.DEFAULT_HOLD_DURATION
+import com.zpi.slowomir.overlay.log.UiNodeTarget
 import com.zpi.slowomir.overlay.executors.TouchExecutor.Companion.DEFAULT_PINCH_POWER
 import com.zpi.slowomir.overlay.executors.TouchExecutor.Companion.DEFAULT_SWIPE_FORCE
 import org.json.JSONObject
@@ -206,6 +209,8 @@ class CommandFactory @Inject constructor(
     private val swipeRightCommandFactory: SwipeRightCommand.Factory,
     private val swipeUpCommandFactory: SwipeUpCommand.Factory,
     private val tapCommandFactory: TapCommand.Factory,
+    private val labelsToggleCommandFactory: LabelsToggleCommand.Factory,
+    private val selectLabelCommandFactory: SelectLabelCommand.Factory,
 ) {
     fun serialize(command: Command): SerializedCommand {
         return SerializedCommand(
@@ -350,7 +355,7 @@ class CommandFactory @Inject constructor(
                 playMacroCommandFactory.create(arguments.intOrDefault("index", 0))
 
             RecordMacroCommand::class.java.name ->
-                recordMacroCommandFactory.create(arguments["here"] == true)
+                recordMacroCommandFactory.create(arguments["general"] == true)
 
             ShowMacroOverlayCommand::class.java.name ->
                 showMacroOverlayCommandFactory.create()
@@ -509,6 +514,7 @@ class CommandFactory @Inject constructor(
                     arguments.floatOrDefault("x", 0f),
                     arguments.floatOrDefault("y", 0f),
                     arguments.longOrDefault("duration", DEFAULT_HOLD_DURATION),
+                    UiNodeTarget.fromArguments(arguments),
                 )
 
             PinchInCommand::class.java.name ->
@@ -516,6 +522,7 @@ class CommandFactory @Inject constructor(
                     arguments.floatOrDefault("x", 0f),
                     arguments.floatOrDefault("y", 0f),
                     arguments.floatOrDefault("power", DEFAULT_PINCH_POWER),
+                    UiNodeTarget.fromArguments(arguments),
                 )
 
             PinchOutCommand::class.java.name ->
@@ -523,6 +530,7 @@ class CommandFactory @Inject constructor(
                     arguments.floatOrDefault("x", 0f),
                     arguments.floatOrDefault("y", 0f),
                     arguments.floatOrDefault("power", DEFAULT_PINCH_POWER),
+                    UiNodeTarget.fromArguments(arguments),
                 )
 
             SwipeCommand::class.java.name ->
@@ -531,6 +539,7 @@ class CommandFactory @Inject constructor(
                     arguments.floatOrDefault("startY", 0f),
                     arguments.floatOrDefault("destX", 0f),
                     arguments.floatOrDefault("destY", 0f),
+                    UiNodeTarget.fromArguments(arguments),
                 )
 
             SwipeDownCommand::class.java.name ->
@@ -538,6 +547,7 @@ class CommandFactory @Inject constructor(
                     arguments.floatOrDefault("x", 0f),
                     arguments.floatOrDefault("y", 0f),
                     arguments.intOrDefault("force", DEFAULT_SWIPE_FORCE),
+                    UiNodeTarget.fromArguments(arguments),
                 )
 
             SwipeLeftCommand::class.java.name ->
@@ -545,6 +555,7 @@ class CommandFactory @Inject constructor(
                     arguments.floatOrDefault("x", 0f),
                     arguments.floatOrDefault("y", 0f),
                     arguments.intOrDefault("force", DEFAULT_SWIPE_FORCE),
+                    UiNodeTarget.fromArguments(arguments),
                 )
 
             SwipeRightCommand::class.java.name ->
@@ -552,6 +563,7 @@ class CommandFactory @Inject constructor(
                     arguments.floatOrDefault("x", 0f),
                     arguments.floatOrDefault("y", 0f),
                     arguments.intOrDefault("force", DEFAULT_SWIPE_FORCE),
+                    UiNodeTarget.fromArguments(arguments),
                 )
 
             SwipeUpCommand::class.java.name ->
@@ -559,12 +571,24 @@ class CommandFactory @Inject constructor(
                     arguments.floatOrDefault("x", 0f),
                     arguments.floatOrDefault("y", 0f),
                     arguments.intOrDefault("force", DEFAULT_SWIPE_FORCE),
+                    UiNodeTarget.fromArguments(arguments),
+                )
+
+            LabelsToggleCommand::class.java.name ->
+                labelsToggleCommandFactory.create()
+
+            SelectLabelCommand::class.java.name ->
+                selectLabelCommandFactory.create(
+                    arguments["number"]?.let { (it as? Number)?.toInt() },
+                    arguments.stringOrNull("text"),
+                    arguments["long"] as? Boolean ?: false,
                 )
 
             TapCommand::class.java.name ->
                 tapCommandFactory.create(
                     arguments.floatOrDefault("x", 0f),
                     arguments.floatOrDefault("y", 0f),
+                    UiNodeTarget.fromArguments(arguments),
                 )
 
             LogCommand::class.java.name -> {

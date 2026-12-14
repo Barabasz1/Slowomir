@@ -6,6 +6,8 @@ import com.zpi.slowomir.overlay.commands.CommandResult
 import com.zpi.slowomir.overlay.executors.TouchExecutor
 import com.zpi.slowomir.overlay.log.ActionDescriptor
 import com.zpi.slowomir.overlay.log.ActionLoggable
+import com.zpi.slowomir.overlay.log.ActionType
+import com.zpi.slowomir.overlay.log.UiNodeTarget
 import com.zpi.slowomir.overlay.log.UiNodeDescriber
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -26,30 +28,29 @@ class TapCommand @AssistedInject constructor(
     private val uiNodeDescriber: UiNodeDescriber,
     @Assisted("x") private val x: Float,
     @Assisted("y") private val y: Float,
+    @Assisted("target") savedTarget: UiNodeTarget? = null,
 ) : Command, ActionLoggable {
 
     override val arguments: Map<String, Any?>
-        get() = mapOf("x" to x, "y" to y)
+        get() = mapOf("x" to x, "y" to y) + (target?.toArguments() ?: emptyMap())
 
-    private var loggedAction: ActionDescriptor? = null
+    private var target: UiNodeTarget? = savedTarget
 
     override fun execute(): CommandResult {
-        loggedAction = null
-
         val executor = touchExecutorProvider.get()
             ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
-        val action = uiNodeDescriber.describeTapAt(x, y)
+        val aim = uiNodeDescriber.aim(target, x, y)
+        target = aim.target
 
-        val success = executor.shortTap(x, y)
+        val success = executor.shortTap(aim.x, aim.y)
         if (!success) return CommandResult.Failure("Tap failed")
 
-        loggedAction = action
         return CommandResult.Success()
     }
 
     override fun consumeLoggedAction(): ActionDescriptor? {
-        return loggedAction.also { loggedAction = null }
+        return target?.toDescriptor(ActionType.UI_CLICK)
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
@@ -61,6 +62,7 @@ class TapCommand @AssistedInject constructor(
         fun create(
             @Assisted("x") x: Float,
             @Assisted("y") y: Float,
+            @Assisted("target") target: UiNodeTarget? = null,
         ): TapCommand
     }
 }

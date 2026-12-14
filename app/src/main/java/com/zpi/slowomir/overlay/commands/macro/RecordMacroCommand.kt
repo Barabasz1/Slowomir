@@ -13,20 +13,20 @@ import javax.inject.Provider
  * A command that records a new macro.
  *
  * @param macroExecutorProvider A provider for the macro executor.
- * @param here Remember the current app and screen as the starting point of the macro.
+ * @param general Do not tie the macro to the current app and screen; by default they become its starting point.
  */
 class RecordMacroCommand @AssistedInject constructor(
     private val macroExecutorProvider: Provider<MacroExecutor?>,
-    @Assisted("here") private val here: Boolean = false,
+    @Assisted("general") private val general: Boolean = false,
 ) : Command {
     override val arguments: Map<String, Any?>
-        get() = mapOf("here" to here)
+        get() = mapOf("general" to general)
 
     override fun execute(): CommandResult {
         val executor = macroExecutorProvider.get()
             ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
-        val success = executor.record(here)
+        val success = executor.record(general)
         return if (success) CommandResult.Success() else CommandResult.Failure("Macro record failed")
     }
 
@@ -36,6 +36,6 @@ class RecordMacroCommand @AssistedInject constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(@Assisted("here") here: Boolean = false): RecordMacroCommand
+        fun create(@Assisted("general") general: Boolean = false): RecordMacroCommand
     }
 }

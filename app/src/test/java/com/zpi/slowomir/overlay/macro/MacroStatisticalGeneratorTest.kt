@@ -78,10 +78,10 @@ class MacroStatisticalGeneratorTest {
     }
 
     @Test
-    fun `back navigation breaks coherence even when the sequence repeats`() = runTest {
-        register("A")
-        register("back", mock<NavigateBackCommand>())
-        register("B")
+    fun `back navigation in middle of sequence is allowed`() = runTest {
+        val a = register("A")
+        val back = register("back", mock<NavigateBackCommand>())
+        val b = register("B")
         whenever(dao.getAllLoggedEvents()).thenReturn(
             listOf(
                 event(0, "A"), event(1, "back"), event(2, "B"),
@@ -89,7 +89,36 @@ class MacroStatisticalGeneratorTest {
             ),
         )
 
+        val macros = generator.generateMacros(currentPackageName = "notes.app")
+        assertEquals(listOf(listOf(a, back, b)), macros.map { it.commands })
+    }
+
+    @Test
+    fun `sequence starting with back navigation is excluded`() = runTest {
+        register("back", mock<NavigateBackCommand>())
+        register("A")
+        whenever(dao.getAllLoggedEvents()).thenReturn(
+            listOf(
+                event(0, "back"), event(1, "A"),
+                event(70_000, "back"), event(70_001, "A"),
+            ),
+        )
+
         assertEquals(emptyList<Macro>(), generator.generateMacros(currentPackageName = "notes.app"))
+    }
+
+    @Test
+    fun `single-command repeating sequences are allowed`() = runTest {
+        val a = register("A")
+        whenever(dao.getAllLoggedEvents()).thenReturn(
+            listOf(
+                event(0, "A"), event(1, "A"),
+                event(70_000, "A"), event(70_001, "A"),
+            ),
+        )
+
+        val macros = generator.generateMacros(currentPackageName = "notes.app")
+        assertEquals(listOf(listOf(a, a)), macros.map { it.commands })
     }
 
     @Test

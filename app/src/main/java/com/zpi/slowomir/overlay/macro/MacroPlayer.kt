@@ -31,7 +31,7 @@ class MacroPlayer @Inject constructor(
 ) {
     companion object {
         private const val TAG = "MacroPlayer"
-        private const val DEFAULT_COMMAND_INTERVAL: Long = 230L
+        private const val DEFAULT_COMMAND_INTERVAL: Long = 820L
         private const val APP_MIN_WAIT: Long = 1000L
         private const val APP_QUIET: Long = 700L
         private const val APP_MAX_WAIT: Long = 5000L
@@ -197,6 +197,10 @@ class MacroPlayer @Inject constructor(
             val opened = sectionDetector.open(section)
             Log.d(TAG, "Opening section '$section' -> $opened")
             waitFor(if (opened) DEFAULT_COMMAND_INTERVAL else 300L)
+            if (opened && sectionDetector.currentSection() == null) {
+                Log.d(TAG, "Cannot read the section of this app, assuming '$section' is open")
+                return
+            }
         }
         Log.w(TAG, "Could not switch to section '$section'")
     }

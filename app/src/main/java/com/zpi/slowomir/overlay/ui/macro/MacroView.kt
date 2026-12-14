@@ -2,6 +2,7 @@ package com.zpi.slowomir.overlay.ui.macro
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +53,7 @@ fun MacroView(
     modifier: Modifier = Modifier,
     onSelectMacro: (Int) -> Unit = {},
     onClose: () -> Unit = {},
+    scrollRequests: Flow<Float> = emptyFlow(),
 ) {
     OverlayAppearContent(
         modifier = modifier.fillMaxSize(),
@@ -98,7 +104,8 @@ fun MacroView(
                         } else {
                             MacroListContent(
                                 macroList = macroList,
-                                onSelectMacro = onSelectMacro
+                                onSelectMacro = onSelectMacro,
+                                scrollRequests = scrollRequests,
                             )
                         }
                     }
@@ -156,9 +163,17 @@ fun MacroSectionHeader(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun MacroListContent(
     macroList: List<MacroEntry>,
-    onSelectMacro: (Int) -> Unit
+    onSelectMacro: (Int) -> Unit,
+    scrollRequests: Flow<Float>,
 ) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(scrollRequests) {
+        scrollRequests.collect { fraction ->
+            listState.animateScrollBy(fraction * listState.layoutInfo.viewportSize.height)
+        }
+    }
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = MacroView.LIST_VERTICAL_PADDING)
     ) {

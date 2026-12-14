@@ -13,8 +13,6 @@ import com.zpi.slowomir.overlay.ui.labels.LabelsView
 import com.zpi.slowomir.overlay.ui.labels.toLabelTargets
 import com.zpi.slowomir.overlay.commands.touch.LongTapCommand
 import com.zpi.slowomir.overlay.commands.touch.TapCommand
-import com.zpi.slowomir.overlay.log.ActionDescriptor
-import com.zpi.slowomir.overlay.log.UiNodeDescriber
 import com.zpi.slowomir.overlay.ui.labels.LabelTarget
 import com.zpi.slowomir.overlay.ui.labels.findByText
 import com.zpi.slowomir.utils.PreferencesManager
@@ -40,7 +38,6 @@ class LabelsExecutor(
     private val mediator: CommandMediator,
     private val tapCommandFactory: TapCommand.Factory,
     private val longTapCommandFactory: LongTapCommand.Factory,
-    private val uiNodeDescriber: UiNodeDescriber,
     private val gridExecutor: GridExecutor,
 ) : OverlayWindowManager(hostProvider) {
 
@@ -52,10 +49,6 @@ class LabelsExecutor(
     private var computeJob: Job? = null
     private var labelsView: LabelsView? = null
     private var targets: List<LabelTarget> = emptyList()
-    private var lastTarget: ActionDescriptor? = null
-
-    fun consumeLastTarget(): ActionDescriptor? = lastTarget.also { lastTarget = null }
-
     /**
      * Taps the label with the given [number] or, when there is none, the label whose text matches [text].
      *
@@ -75,13 +68,12 @@ class LabelsExecutor(
 
         val x = (target.bounds.left + target.bounds.right) / 2f
         val y = (target.bounds.top + target.bounds.bottom) / 2f
-        lastTarget = uiNodeDescriber.describeTapAt(x, y)
         val command = if (long) {
             longTapCommandFactory.create(x, y, TouchExecutor.DEFAULT_HOLD_DURATION)
         } else {
             tapCommandFactory.create(x, y)
         }
-        mediator.dispatchScoped(command, logged = false)
+        mediator.dispatchScoped(command)
         return true
     }
 

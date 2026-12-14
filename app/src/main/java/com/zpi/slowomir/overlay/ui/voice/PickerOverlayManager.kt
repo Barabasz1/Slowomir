@@ -26,7 +26,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -48,6 +50,11 @@ class PickerOverlayManager @Inject constructor(
     )
 
     private val _pickerState = MutableStateFlow(PickerState())
+
+    private val macroScrollRequests = MutableSharedFlow<Float>(extraBufferCapacity = 8)
+
+    /** Scrolls the list of macros by [fraction] of its height; positive moves towards the end of the list. */
+    fun scrollMacroList(fraction: Float): Boolean = macroScrollRequests.tryEmit(fraction)
 
     init {
         scope.launch {
@@ -92,6 +99,7 @@ class PickerOverlayManager @Inject constructor(
                                 macroList = entries,
                                 onSelectMacro = { index -> voiceSessionManager.selectOption(index) },
                                 onClose = { voiceSessionManager.cancelSelection() },
+                                scrollRequests = macroScrollRequests.asSharedFlow(),
                             )
                         }
 

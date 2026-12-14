@@ -4,6 +4,11 @@ import com.zpi.slowomir.overlay.OverlayContext
 import com.zpi.slowomir.overlay.commands.Command
 import com.zpi.slowomir.overlay.commands.CommandResult
 import com.zpi.slowomir.overlay.executors.TouchExecutor
+import com.zpi.slowomir.overlay.log.ActionDescriptor
+import com.zpi.slowomir.overlay.log.ActionLoggable
+import com.zpi.slowomir.overlay.log.ActionType
+import com.zpi.slowomir.overlay.log.UiNodeTarget
+import com.zpi.slowomir.overlay.log.UiNodeDescriber
 import com.zpi.slowomir.overlay.executors.TouchExecutor.Companion.DEFAULT_PINCH_POWER
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -12,20 +17,33 @@ import javax.inject.Provider
 
 class PinchOutCommand @AssistedInject constructor(
     private val touchExecutorProvider: Provider<TouchExecutor?>,
+    private val uiNodeDescriber: UiNodeDescriber,
     @Assisted("x") private val x: Float,
     @Assisted("y") private val y: Float,
     @Assisted("power") private val power: Float = DEFAULT_PINCH_POWER,
-) : Command {
+    @Assisted("target") savedTarget: UiNodeTarget? = null,
+) : Command, ActionLoggable {
     override val arguments: Map<String, Any?>
-        get() = mapOf("x" to x, "y" to y, "power" to power)
+        get() = mapOf("x" to x, "y" to y, "power" to power) + (target?.toArguments() ?: emptyMap())
 
+
+    private var target: UiNodeTarget? = savedTarget
 
     override fun execute(): CommandResult {
         val executor = touchExecutorProvider.get()
             ?: return CommandResult.Failure(CommandResult.Failure.ACCESSIBILITY_UNAVAILABLE)
 
-        val success = executor.pinchOut(x, y, power)
-        return if (success) CommandResult.Success() else CommandResult.Failure("Pinch out failed")
+        val aim = uiNodeDescriber.aim(target, x, y)
+        target = aim.target
+
+        val success = executor.pinchOut(aim.x, aim.y, power)
+        if (!success) return CommandResult.Failure("Pinch out failed")
+
+        return CommandResult.Success()
+    }
+
+    override fun consumeLoggedAction(): ActionDescriptor? {
+        return target?.toDescriptor(ActionType.COMMAND)
     }
 
     override fun canExecute(context: OverlayContext): Boolean {
@@ -37,7 +55,8 @@ class PinchOutCommand @AssistedInject constructor(
         fun create(
             @Assisted("x") x: Float,
             @Assisted("y") y: Float,
-            @Assisted("power") power: Float = DEFAULT_PINCH_POWER
+            @Assisted("power") power: Float = DEFAULT_PINCH_POWER,
+            @Assisted("target") target: UiNodeTarget? = null,
         ): PinchOutCommand
     }
 }

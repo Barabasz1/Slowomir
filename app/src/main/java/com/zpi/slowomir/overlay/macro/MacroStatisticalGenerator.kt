@@ -1,9 +1,6 @@
 package com.zpi.slowomir.overlay.macro
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import com.zpi.slowomir.overlay.log.db.ActionDao
 import com.zpi.slowomir.overlay.log.db.LoggedActionEvent
 import com.zpi.slowomir.overlay.commands.Command
@@ -45,7 +42,7 @@ class MacroStatisticalGenerator @Inject constructor(
         limit: Int = DEFAULT_LIMIT,
         anyPosition: Boolean = false,
     ): List<Macro> {
-        val launcherPackages = getLauncherPackages()
+        val launcherPackages = LauncherPackages.of(context)
         val targetPosition = resolveCurrentPosition(currentPackageName, launcherPackages)
         val events = actionDao.getAllLoggedEvents()
         if (events.isEmpty()) return emptyList()
@@ -80,11 +77,9 @@ class MacroStatisticalGenerator @Inject constructor(
             nextTotals[prefix] = (nextTotals[prefix] ?: 0) + count
         }
 
-        val hasNonTrivial = frequency.keys.any { it.signatures.toSet().size > 1 }
         val ranked = frequency.entries
             .filter { (key, count) ->
                 count >= MIN_FREQUENCY &&
-                        (!hasNonTrivial || key.signatures.toSet().size > 1) &&
                         isBiasedExtension(key, frequency, nextTotals)
             }
             .sortedWith(
@@ -113,10 +108,9 @@ class MacroStatisticalGenerator @Inject constructor(
     }
 
     private fun isCoherentProgression(slice: List<ResolvedEvent>): Boolean {
-        if (slice.isEmpty()) return false
+        if (slice.isEmpty() || slice.first().command is NavigateBackCommand) return false
         val visited = mutableSetOf(slice.first().positionBefore)
         for (event in slice) {
-            if (event.command is NavigateBackCommand) return false
             val before = event.positionBefore
             val after = event.positionAfter
             visited.add(before)
@@ -258,22 +252,6 @@ class MacroStatisticalGenerator @Inject constructor(
 
     private fun toPosition(packageName: String, launcherPackages: Set<String>): Position {
         return if (packageName in launcherPackages) Position.Home else Position.App(packageName)
-    }
-
-    private fun getLauncherPackages(): Set<String> {
-        val intent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_HOME)
-        }
-        val resolveInfos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.packageManager.queryIntentActivities(
-                intent,
-                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        }
-        return resolveInfos.mapNotNull { it.activityInfo?.packageName }.toSet()
     }
 
     companion object {

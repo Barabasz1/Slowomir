@@ -19,8 +19,9 @@ class MacroExecutor @Inject constructor(
     private val macroRepository: MacroRepository,
     private val macroScreenState: MacroScreenState,
 ) {
-    fun record(here: Boolean = false): Boolean {
-        return macroRecorder.startRecording(here)
+    /** Starts recording, from the current app and section unless the macro is [general]. */
+    fun record(general: Boolean = false): Boolean {
+        return macroRecorder.startRecording(rememberStartingPoint = !general)
     }
 
     fun finish(): Boolean {
@@ -44,8 +45,9 @@ class MacroExecutor @Inject constructor(
         return true
     }
 
-    fun isPlaying(): Boolean {
-        return macroPlayer.isPlaying
+    fun scrollMacroOverlay(force: Int, forward: Boolean): Boolean {
+        val fraction = force.coerceIn(1, TouchExecutor.MAX_SWIPE_FORCE) * SCROLL_FRACTION_PER_FORCE
+        return macroOverlay.scroll(if (forward) fraction else -fraction)
     }
 
     fun showMacroOverlay(): Boolean {
@@ -107,5 +109,9 @@ class MacroExecutor @Inject constructor(
             runBlocking { macroRepository.reloadGeneratedMacros() }
         }
         return deleted
+    }
+
+    private companion object {
+        const val SCROLL_FRACTION_PER_FORCE = 0.16f
     }
 }
