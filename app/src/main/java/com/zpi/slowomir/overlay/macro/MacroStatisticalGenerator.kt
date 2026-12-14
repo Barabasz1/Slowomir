@@ -77,11 +77,9 @@ class MacroStatisticalGenerator @Inject constructor(
             nextTotals[prefix] = (nextTotals[prefix] ?: 0) + count
         }
 
-        val hasNonTrivial = frequency.keys.any { it.signatures.toSet().size > 1 }
         val ranked = frequency.entries
             .filter { (key, count) ->
                 count >= MIN_FREQUENCY &&
-                        (!hasNonTrivial || key.signatures.toSet().size > 1) &&
                         isBiasedExtension(key, frequency, nextTotals)
             }
             .sortedWith(
@@ -110,10 +108,9 @@ class MacroStatisticalGenerator @Inject constructor(
     }
 
     private fun isCoherentProgression(slice: List<ResolvedEvent>): Boolean {
-        if (slice.isEmpty()) return false
+        if (slice.isEmpty() || slice.first().command is NavigateBackCommand) return false
         val visited = mutableSetOf(slice.first().positionBefore)
         for (event in slice) {
-            if (event.command is NavigateBackCommand) return false
             val before = event.positionBefore
             val after = event.positionAfter
             visited.add(before)
